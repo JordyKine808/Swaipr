@@ -136,9 +136,10 @@ nav.tabs svg{width:24px;height:24px}
 <section class="view" id="v-post" hidden>
   <h1 style="font-size:32px">Post your set</h1>
   <p class="muted">Upload once. Your set competes while you vote on others.</p>
-  <div class="field">What should people judge?</div>
-  <div class="chips" id="tags"></div>
-  <label class="field">Or make your own tag<input id="custom-tag" type="text" maxlength="20" placeholder="e.g. laugh" autocapitalize="none"></label>
+  <p style="margin:0"><span class="pill">#smile</span> <span class="muted">Everyone competes on smile for now.</span></p>
+  <div class="field" hidden>What should people judge?</div>
+  <div class="chips" id="tags" hidden></div>
+  <label class="field" hidden>Or make your own tag<input id="custom-tag" type="text" maxlength="20" placeholder="e.g. laugh" autocapitalize="none"></label>
   <div class="field">Your photos <span class="muted" id="count" style="font-weight:400">0 of 10. Pick at least 3; 10 is best.</span></div>
   <div class="prev" id="prev"></div>
   <label class="addbtn" for="files">+ Add photos</label>
@@ -175,8 +176,8 @@ const SUPABASE_URL = 'https://aoqiplbfznophixchxlq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_mzS4tsh2hdS-LPBxUtUxSg_hAc-cESa';
 // ==============================================================================
 
-const TAGS = ['smile', 'style', 'eyes', 'hair', 'vibe'];
-const COOLDOWN_MIN = 10;
+const TAGS = ['smile'];
+const COOLDOWN_MIN = 1;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ICON = {
@@ -350,8 +351,10 @@ async function like(i) {
 async function pick(i) {
   const { data, error } = await sb.rpc('cast_vote', { p_matchup: M.id, p_pick: M.sides[i].set.id });
   if (error) return toast(errMsg(error));
-  if (data === 'closed') { toast('That matchup just ended. Here\u2019s the next one.'); return goVote(); }
-  M.picked = i; M.result = data; renderVote();
+  if (data === 'closed') toast('That matchup just ended. Here\u2019s the next one.');
+  else if (data === 'decided') toast('Vote counted. Your vote decided it!');
+  else toast('Vote counted');
+  goVote();
 }
 
 // ---------------- report ----------------
@@ -389,8 +392,8 @@ async function loadLobby() {
         ]);
         return setHTML(st, p.data || [], (o.data || [])[0], r.data || []);
       }));
-      body.innerHTML = parts.join('') + `<button class="btn ghost" id="b-lobby-new">Post a set for another tag</button>
-        <p class="muted" style="text-align:center;margin:0">Posting again on the same tag replaces that set.</p>`;
+      body.innerHTML = parts.join('') + `<button class="btn ghost" id="b-lobby-new">Post a new set</button>
+        <p class="muted" style="text-align:center;margin:0">Posting again replaces your current set and starts its record over.</p>`;
       $('#b-lobby-new').onclick = goPost;
       body.querySelectorAll('[data-swap]').forEach(el => el.onclick = () => { swapPhoto = el.dataset.swap; $('#swap-file').click(); });
     }
