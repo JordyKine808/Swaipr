@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Swaipr</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16121F;--soft:#5B5566;--line:#E4E1EA;--bg:#FFFFFF;--panel:#F6F5F8;--left:#2449B8;--right:#C2410C;--like:#E0245E;--good:#1F7A4D;--bad:#8A3B12}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--left);outline-offset:2px}
+h1,h2{font-family:'Space Grotesk',Inter,sans-serif;line-height:1.05;margin:0}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom))}
+.view{padding:20px 16px 24px;display:flex;flex-direction:column;gap:14px}
+.view[hidden]{display:none}
+.muted{color:var(--soft);font-size:14px}
+.pill{background:var(--ink);color:#fff;font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px}
+.btn{height:54px;border:0;border-radius:16px;font-weight:700;font-size:17px;padding:0 22px;background:var(--ink);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.field{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
+.field input[type=text],.field input[type=email]{height:52px;border:1px solid var(--line);border-radius:14px;padding:0 14px;font-size:16px;font-weight:400}
+.check{display:flex;gap:12px;align-items:flex-start;font-size:15px}
+.check input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--ink)}
+.card{background:var(--panel);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.round{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;padding:0}
+.round svg{width:20px;height:20px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #EEEBF2;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr}
+nav.tabs button{height:64px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--soft);font-weight:500}
+nav.tabs button[aria-current=page]{color:var(--ink);font-weight:600}
+nav.tabs svg{width:24px;height:24px}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;max-width:90vw;z-index:20;text-align:center}
+#toast[hidden]{display:none}
+/* voting */
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.side{display:flex;flex-direction:column;gap:8px;min-width:0}
+.tile{position:relative;border:0;padding:0;width:100%;aspect-ratio:3/4.4;border-radius:20px;overflow:hidden;background:var(--panel);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.tile img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.tile .n{position:absolute;top:8px;right:8px;background:#000a;color:#fff;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px}
+.dots{display:flex;gap:4px;justify-content:center}
+.dots span{width:6px;height:6px;border-radius:50%;background:#CFCBD6}
+.dots span.on{background:var(--ink)}
+.ctrl{display:flex;justify-content:space-between;align-items:center}
+.cap{text-align:center;display:flex;flex-direction:column}
+.cap b{font-size:15px}.cap span{font-size:13px;color:var(--soft)}
+.link{border:0;background:none;color:var(--soft);font-size:13px;text-decoration:underline;padding:8px;align-self:center}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.picks .btn.l{background:var(--left)}.picks .btn.r{background:var(--right)}
+.big{aspect-ratio:3/4}
+.overlay{position:absolute;top:50%;transform:translateY(-50%)}
+.center{text-align:center;align-items:center;justify-content:center;min-height:60dvh}
+.ring{width:96px;height:96px;border-radius:50%;display:grid;place-items:center}
+/* lobby */
+.stat{background:var(--ink);color:#fff;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.stat .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stat .tag{background:#fff;color:var(--ink);font-weight:600;font-size:13px;padding:5px 11px;border-radius:999px}
+.stat .status{font-size:13px;font-weight:600;color:#8FE3B0;text-align:right}
+.stat .three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat .three b{display:block;font-size:20px}.stat .three span{font-size:12px;color:#C9C4D2}
+.grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ph{display:flex;flex-direction:column;align-items:center;gap:4px}
+.ph img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;display:block}
+.ph.low img{outline:2px solid var(--right);outline-offset:-2px}
+.ph b{font-size:13px}.ph.low b{color:var(--right)}
+.tip{display:flex;align-items:center;gap:10px;background:#FFF1EA;border-radius:14px;padding:10px 12px;font-size:13px}
+.tip span{flex:1}
+.tip button{height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--right);color:#fff;font-weight:700}
+.rec{display:flex;align-items:center;gap:12px;padding:6px 0;border-top:1px solid #ECEAF0;font-size:14px}
+.rec i{width:32px;height:32px;border-radius:10px;color:#fff;font-style:normal;font-weight:700;display:grid;place-items:center;flex:none}
+.rec span{flex:1}
+/* post */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.prev{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.prev div{position:relative}
+.prev img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;display:block}
+.prev button{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:#000b;color:#fff;font-size:15px;line-height:1;padding:0}
+.addbtn{height:54px;border:2px dashed var(--line);border-radius:16px;display:flex;align-items:center;justify-content:center;font-weight:600;cursor:pointer}
+.sheet{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.sheet[hidden]{display:none}
+.sheet>div{background:#fff;width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.sheet .opt{height:50px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left;padding:0 14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- setup: shown until the two lines in the CONFIG section are filled in -->
+<section class="view center" id="v-setup" hidden>
+  <h1 style="font-size:30px">Almost there</h1>
+  <p class="muted">Paste your Supabase project URL and publishable key into the two lines marked CONFIG near the bottom of this file.</p>
+</section>
+
+<section class="view" id="v-signin" hidden>
+  <div style="padding-top:40px;display:flex;flex-direction:column;gap:10px">
+    <span class="pill" style="align-self:flex-start">#smile</span>
+    <h1 style="font-size:40px">Swaipr</h1>
+    <p class="muted" style="font-size:16px">Put your 10 best photos up against someone else's. The crowd picks a winner. The winner stays on.</p>
+  </div>
+  <button class="btn" id="b-start" type="button" style="margin-top:12px">Get started</button>
+  <p class="muted">No email or password. Your account lives on this phone, so open the app in the same browser each time.</p>
+</section>
+
+<section class="view" id="v-onboard" hidden>
+  <h1 style="font-size:32px;padding-top:24px">Before you start</h1>
+  <form id="f-onboard" style="display:flex;flex-direction:column;gap:16px">
+    <label class="field">Display name<input id="dname" type="text" maxlength="30" required autocomplete="nickname"></label>
+    <label class="check"><input id="adult" type="checkbox" required><span>I'm 18 or older.</span></label>
+    <label class="check"><input id="mine" type="checkbox" required><span>I'll only post photos of myself, never of anyone else.</span></label>
+    <button class="btn" type="submit">Let's go</button>
+  </form>
+</section>
+
+<section class="view" id="v-vote" hidden><div id="vote-body" style="display:flex;flex-direction:column;gap:14px"></div></section>
+
+<section class="view" id="v-lobby" hidden>
+  <header style="display:flex;justify-content:space-between;align-items:flex-end">
+    <div><h1 style="font-size:32px">Lobby</h1><div class="muted" id="lobby-updated">Loading…</div></div>
+    <div style="display:flex;gap:8px">
+      <button class="round" id="b-refresh" aria-label="Refresh stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+    </div>
+  </header>
+  <div id="lobby-body" style="display:flex;flex-direction:column;gap:12px"></div>
+  <input type="file" id="swap-file" accept="image/*" hidden>
+</section>
+
+<section class="view" id="v-post" hidden>
+  <h1 style="font-size:32px">Post your set</h1>
+  <p class="muted">Upload once. Your set competes while you vote on others.</p>
+  <div class="field">What should people judge?</div>
+  <div class="chips" id="tags"></div>
+  <label class="field">Or make your own tag<input id="custom-tag" type="text" maxlength="20" placeholder="e.g. laugh" autocapitalize="none"></label>
+  <div class="field">Your photos <span class="muted" id="count" style="font-weight:400">0 of 10. Pick at least 3; 10 is best.</span></div>
+  <div class="prev" id="prev"></div>
+  <label class="addbtn" for="files">+ Add photos</label>
+  <input type="file" id="files" accept="image/*" multiple hidden>
+  <label class="check"><input id="mine2" type="checkbox"><span>These are all photos of me.</span></label>
+  <button class="btn" id="b-post" disabled>Post my set</button>
+  <p class="muted" id="post-status"></p>
+  <button class="btn ghost" id="b-skip" type="button">Skip for now, just vote</button>
+</section>
+
+</div>
+
+<nav class="tabs" id="nav" hidden><div>
+  <button id="t-vote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg>Vote</button>
+  <button id="t-lobby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Lobby</button>
+</div></nav>
+
+<div class="sheet" id="report" hidden><div role="dialog" aria-label="Report this set">
+  <h2 style="font-size:22px">Report this set</h2>
+  <button class="opt" data-reason="Not the person's own photos">Not their own photos</button>
+  <button class="opt" data-reason="Looks under 18">Looks under 18</button>
+  <button class="opt" data-reason="Nudity or sexual">Nudity or sexual</button>
+  <button class="opt" data-reason="Hateful or harassing">Hateful or harassing</button>
+  <button class="btn ghost" id="b-report-cancel">Cancel</button>
+</div></div>
+
+<div id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/dist/umd/supabase.js"></script>
+<script>
+{
+// ===================== CONFIG: paste your two values here =====================
+const SUPABASE_URL = 'PASTE_PROJECT_URL_HERE';
+const SUPABASE_KEY = 'PASTE_PUBLISHABLE_KEY_HERE';
+// ==============================================================================
+
+const TAGS = ['smile', 'style', 'eyes', 'hair', 'vibe'];
+const COOLDOWN_MIN = 10;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ICON = {
+  prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  heart: on => `<svg viewBox="0 0 24 24" fill="${on ? 'var(--like)' : 'none'}" stroke="${on ? 'var(--like)' : 'currentColor'}" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-8.7C1.6 8.1 3.6 4.5 7.1 4.5c2 0 3.4 1.1 4.9 2.8 1.5-1.7 2.9-2.8 4.9-2.8 3.5 0 5.5 3.6 4.1 6.8C19 15.6 12 20 12 20z"/></svg>`,
+  check: '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+
+let sb = null, me = null, view = null, toastTimer = null;
+const VIEWS = ['setup', 'signin', 'onboard', 'vote', 'lobby', 'post'];
+
+function show(v) {
+  view = v;
+  VIEWS.forEach(x => { $('#v-' + x).hidden = x !== v; });
+  $('#nav').hidden = !['vote', 'lobby', 'post'].includes(v);
+  $('#t-vote').removeAttribute('aria-current');
+  $('#t-lobby').removeAttribute('aria-current');
+  if (v === 'vote') $('#t-vote').setAttribute('aria-current', 'page');
+  if (v === 'lobby' || v === 'post') $('#t-lobby').setAttribute('aria-current', 'page');
+  if (v === 'lobby') startLobbyTimer(); else stopLobbyTimer();
+  scrollTo(0, 0);
+}
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+}
+const errMsg = e => (e && (e.message || e.error_description)) || 'Something went wrong. Try again.';
+const url = path => sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
+
+// ---------------- auth ----------------
+async function route(session) {
+  const uid = session?.user?.id || null;
+  if (uid === me && view && view !== 'signin') return;
+  me = uid;
+  if (!me) { show('signin'); return; }
+  const { data, error } = await sb.from('profiles').select('*').eq('id', me).maybeSingle();
+  if (error) { toast(errMsg(error)); show('signin'); return; }
+  if (!data || !data.is_adult) { show('onboard'); return; }
+  goVote();
+}
+$('#b-start').addEventListener('click', async e => {
+  e.target.disabled = true;
+  const { error } = await sb.auth.signInAnonymously();
+  e.target.disabled = false;
+  if (error) toast(errMsg(error));
+});
+$('#f-onboard').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('#dname').value.trim();
+  if (!name || !$('#adult').checked || !$('#mine').checked) return toast('Fill in your name and tick both boxes.');
+  const { error } = await sb.from('profiles').upsert({ id: me, display_name: name, is_adult: true });
+  if (error) return toast(errMsg(error));
+  goPost();
+});
+
+// ---------------- voting ----------------
+let M = null;
+async function goVote() {
+  show('vote');
+  const body = $('#vote-body');
+  body.innerHTML = '<p class="muted" style="text-align:center;padding-top:40px">Finding a matchup…</p>';
+  const { data: mid, error } = await sb.rpc('next_matchup');
+  if (error) { body.innerHTML = `<div class="view center"><p class="muted">${esc(errMsg(error))}</p><button class="btn" id="b-retry">Try again</button></div>`; $('#b-retry').onclick = goVote; return; }
+  if (!mid) return renderEmpty();
+  const { data: m, error: e2 } = await sb.from('matchups').select('*').eq('id', mid).single();
+  if (e2) return toast(errMsg(e2));
+  const ids = [m.champ_set, m.challenger_set];
+  const [s, p, l] = await Promise.all([
+    sb.from('sets').select('*').in('id', ids),
+    sb.from('photos').select('*').in('set_id', ids).order('position'),
+    sb.from('photo_likes').select('photo_id').eq('matchup_id', mid)
+  ]);
+  if (s.error || p.error) return toast(errMsg(s.error || p.error));
+  const side = (id, name, color) => {
+    const set = s.data.find(x => x.id === id);
+    const photos = p.data.filter(x => x.set_id === id);
+    photos.forEach(ph => { const im = new Image(); im.src = url(ph.path); });
+    return { set, photos, idx: 0, name, color, sub: set && set.streak > 0 ? `On a ${set.streak}-win streak` : 'Challenger' };
+  };
+  M = { id: mid, tag: m.tag, sides: [side(m.champ_set, 'Left', 'var(--left)'), side(m.challenger_set, 'Right', 'var(--right)')],
+        liked: new Set((l.data || []).map(x => x.photo_id)), focus: null, picked: null, result: null };
+  renderVote();
+}
+async function renderEmpty() {
+  const { data } = await sb.from('sets').select('id').eq('owner', me).eq('status', 'active').limit(1);
+  const hasSet = data && data.length;
+  $('#vote-body').innerHTML = `<div class="view center" style="gap:12px">
+    <h1 style="font-size:28px">No new matchups right now</h1>
+    <p class="muted">${hasSet ? 'You\u2019ve voted on everything open. Send the link to more friends so new sets come in.' : 'Post your set so you\u2019re in the game, and send the link to friends.'}</p>
+    ${hasSet ? '' : '<button class="btn" id="b-empty-post">Post your set</button>'}
+    <button class="btn ghost" id="b-empty-retry">Check again</button></div>`;
+  $('#b-empty-retry').onclick = goVote;
+  if (!hasSet) $('#b-empty-post').onclick = goPost;
+}
+function sideHTML(sd, i, big) {
+  const ph = sd.photos[sd.idx]; const on = ph && M.liked.has(ph.id);
+  const dots = sd.photos.map((_, j) => `<span class="${j === sd.idx ? 'on' : ''}"></span>`).join('');
+  return `<section class="side">
+    <div style="position:relative">
+      <button class="tile ${big ? 'big' : ''}" data-tile="${i}" aria-label="${big ? 'Swipe to see more photos' : 'Open the ' + sd.name.toLowerCase() + ' set'}">
+        ${ph ? `<img src="${esc(url(ph.path))}" alt="">` : ''}<span class="n">${sd.idx + 1}/${sd.photos.length}</span></button>
+      ${big ? `<button class="round overlay" style="left:8px" data-step="${i}" data-d="-1" aria-label="Previous photo">${ICON.prev}</button>
+               <button class="round overlay" style="right:8px" data-step="${i}" data-d="1" aria-label="Next photo">${ICON.next}</button>` : ''}
+    </div>
+    <div class="dots" aria-hidden="true">${dots}</div>
+    ${big ? '' : `<div class="ctrl">
+      <button class="round" data-step="${i}" data-d="-1" aria-label="Previous photo">${ICON.prev}</button>
+      <button class="round" style="width:52px;border-radius:999px" data-like="${i}" aria-pressed="${on}" aria-label="Like this photo">${ICON.heart(on)}</button>
+      <button class="round" data-step="${i}" data-d="1" aria-label="Next photo">${ICON.next}</button></div>
+    <div class="cap"><b>${sd.name}</b><span>${esc(sd.sub)}</span></div>
+    <button class="link" data-report="${i}">Report</button>`}
+  </section>`;
+}
+function renderVote() {
+  const b = $('#vote-body');
+  const head = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="pill">#${esc(M.tag)}</span></div>
+    <h1 style="font-size:30px">Who has the better ${esc(M.tag)}?</h1>`;
+  if (M.picked !== null) {
+    const sd = M.sides[M.picked];
+    b.innerHTML = `<div class="view center" style="gap:14px">
+      <div class="ring" style="background:${sd.color}">${ICON.check}</div>
+      <h1 style="font-size:32px">You picked ${sd.name}</h1>
+      <p class="muted" style="max-width:300px">${M.result === 'decided' ? 'Your vote decided it! The winner stays on and a new challenger comes in.' : 'Vote counted.'} You liked ${M.liked.size} photo${M.liked.size === 1 ? '' : 's'}.</p>
+      <button class="btn" id="b-nextm">Next matchup</button></div>`;
+    $('#b-nextm').onclick = goVote; return;
+  }
+  if (M.focus !== null) {
+    const i = M.focus, sd = M.sides[i], ph = sd.photos[sd.idx], on = ph && M.liked.has(ph.id);
+    b.innerHTML = `${head}
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <button class="link" style="text-decoration:none;font-weight:600;color:var(--ink);padding:10px 0" id="b-back">\u2039 Back to matchup</button>
+        <span class="muted">${sd.name} \u00b7 ${esc(sd.sub)}</span></div>
+      ${sideHTML(sd, i, true)}
+      <div style="display:flex;gap:10px">
+        <button class="btn ghost" style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px" data-like="${i}" aria-pressed="${on}">${ICON.heart(on).replace('<svg', '<svg width="22" height="22"')}${on ? 'Liked' : 'Like'}</button>
+        <button class="btn" style="flex:1;background:${sd.color}" data-pick="${i}">${sd.name} wins</button></div>`;
+    $('#b-back').onclick = () => { M.focus = null; renderVote(); };
+  } else {
+    b.innerHTML = `${head}<div class="duo">${sideHTML(M.sides[0], 0)}${sideHTML(M.sides[1], 1)}</div>
+      <div class="picks"><button class="btn l" data-pick="0">Left wins</button><button class="btn r" data-pick="1">Right wins</button></div>
+      <p class="muted" style="text-align:center;margin:0">Swipe a photo or use the arrows. Like as many as you want.</p>`;
+  }
+  bindVote();
+}
+function step(i, d) { const sd = M.sides[i]; const n = sd.photos.length; if (!n) return; sd.idx = (sd.idx + d + n) % n; renderVote(); }
+function bindVote() {
+  const b = $('#vote-body');
+  b.querySelectorAll('[data-step]').forEach(el => el.onclick = () => step(+el.dataset.step, +el.dataset.d));
+  b.querySelectorAll('[data-like]').forEach(el => el.onclick = () => like(+el.dataset.like));
+  b.querySelectorAll('[data-pick]').forEach(el => el.onclick = () => pick(+el.dataset.pick));
+  b.querySelectorAll('[data-report]').forEach(el => el.onclick = () => openReport(M.sides[+el.dataset.report].set.id));
+  b.querySelectorAll('[data-tile]').forEach(el => {
+    const i = +el.dataset.tile; let x0 = null, swiped = false;
+    el.addEventListener('pointerdown', e => { x0 = e.clientX; swiped = false; });
+    el.addEventListener('pointerup', e => {
+      if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
+      if (Math.abs(dx) > 35) { swiped = true; step(i, dx < 0 ? 1 : -1); }
+    });
+    el.addEventListener('click', () => { if (swiped) { swiped = false; return; } if (M.focus === null) { M.focus = i; renderVote(); } });
+  });
+}
+async function like(i) {
+  const ph = M.sides[i].photos[M.sides[i].idx]; if (!ph) return;
+  const was = M.liked.has(ph.id);
+  was ? M.liked.delete(ph.id) : M.liked.add(ph.id); renderVote();
+  const { data, error } = await sb.rpc('toggle_like', { p_photo: ph.id, p_matchup: M.id });
+  if (error) { was ? M.liked.add(ph.id) : M.liked.delete(ph.id); renderVote(); return toast(errMsg(error)); }
+  data ? M.liked.add(ph.id) : M.liked.delete(ph.id);
+}
+async function pick(i) {
+  const { data, error } = await sb.rpc('cast_vote', { p_matchup: M.id, p_pick: M.sides[i].set.id });
+  if (error) return toast(errMsg(error));
+  if (data === 'closed') { toast('That matchup just ended. Here\u2019s the next one.'); return goVote(); }
+  M.picked = i; M.result = data; renderVote();
+}
+
+// ---------------- report ----------------
+let reportSet = null;
+function openReport(setId) { reportSet = setId; $('#report').hidden = false; }
+$('#b-report-cancel').onclick = () => { $('#report').hidden = true; };
+$('#report').querySelectorAll('[data-reason]').forEach(el => el.onclick = async () => {
+  $('#report').hidden = true;
+  const { error } = await sb.rpc('report_set', { p_set: reportSet, p_reason: el.dataset.reason });
+  if (error) return toast(errMsg(error));
+  toast('Thanks. We\u2019ll take a look.'); goVote();
+});
+
+// ---------------- lobby ----------------
+let lobbyTimer = null, lobbyBusy = false, swapPhoto = null;
+function startLobbyTimer() { stopLobbyTimer(); lobbyTimer = setInterval(() => { if (!document.hidden) loadLobby(); }, 30000); }
+function stopLobbyTimer() { clearInterval(lobbyTimer); lobbyTimer = null; }
+async function goLobby() { show('lobby'); await loadLobby(); }
+async function loadLobby() {
+  if (lobbyBusy || !me) return; lobbyBusy = true;
+  try {
+    const { data: sets, error } = await sb.from('sets').select('*').eq('owner', me).eq('status', 'active').order('created_at');
+    if (error) throw error;
+    const body = $('#lobby-body');
+    if (!sets.length) {
+      body.innerHTML = `<div class="card" style="align-items:flex-start"><h2 style="font-size:22px">You're not in the game yet</h2>
+        <p class="muted" style="margin:0">Post your photos once. They compete while you vote.</p><button class="btn" id="b-lobby-post">Post your set</button></div>`;
+      $('#b-lobby-post').onclick = goPost;
+    } else {
+      const parts = await Promise.all(sets.map(async st => {
+        const [p, o, r] = await Promise.all([
+          sb.from('photos').select('*').eq('set_id', st.id).order('position'),
+          sb.from('matchups').select('*').eq('status', 'open').or(`champ_set.eq.${st.id},challenger_set.eq.${st.id}`).limit(1),
+          sb.rpc('my_recent', { p_set: st.id })
+        ]);
+        return setHTML(st, p.data || [], (o.data || [])[0], r.data || []);
+      }));
+      body.innerHTML = parts.join('') + `<button class="btn ghost" id="b-lobby-new">Post a set for another tag</button>
+        <p class="muted" style="text-align:center;margin:0">Posting again on the same tag replaces that set.</p>`;
+      $('#b-lobby-new').onclick = goPost;
+      body.querySelectorAll('[data-swap]').forEach(el => el.onclick = () => { swapPhoto = el.dataset.swap; $('#swap-file').click(); });
+    }
+    $('#lobby-updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  } catch (e) { toast(errMsg(e)); }
+  lobbyBusy = false;
+}
+function setHTML(st, photos, open, recent) {
+  let status = 'Waiting for a challenger';
+  if (open) {
+    const mine = open.champ_set === st.id ? open.votes_champ : open.votes_challenger;
+    const theirs = open.champ_set === st.id ? open.votes_challenger : open.votes_champ;
+    status = `In a matchup now \u00b7 ${mine}\u2013${theirs}`;
+  } else if (st.streak === 0 && st.last_played && Date.now() - Date.parse(st.last_played) < COOLDOWN_MIN * 60000) {
+    status = 'Sitting out after a loss';
+  }
+  const played = st.wins + st.losses;
+  const low = photos.length ? Math.min(...photos.map(p => p.likes)) : 0;
+  const lowPh = played > 0 && photos.some(p => p.likes > low) ? photos.find(p => p.likes === low) : null;
+  const grid = photos.map(p => `<div class="ph ${lowPh && p.id === lowPh.id ? 'low' : ''}"><img src="${esc(url(p.path))}" alt="Photo ${p.position}"><b>${p.likes}</b></div>`).join('');
+  const rec = recent.length ? recent.map(r => `<div class="rec"><i style="background:${r.won ? 'var(--good)' : 'var(--bad)'}">${r.won ? 'W' : 'L'}</i>
+      <span>${r.won ? 'Won' : 'Lost'} ${r.my_votes}\u2013${r.their_votes} ${r.opponent_streak > 0 ? 'vs a ' + r.opponent_streak + '-win streak' : ''}</span>
+      <span class="muted" style="flex:none">${r.likes} like${r.likes === 1 ? '' : 's'}</span></div>`).join('')
+    : '<p class="muted" style="margin:0">No finished matchups yet. Results show up here.</p>';
+  return `<div class="stat">
+      <div class="row"><span class="tag">#${esc(st.tag)}</span><span class="status">${esc(status)}</span></div>
+      <div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:44px;font-weight:700;line-height:1">${st.streak}</span><span style="color:#D9D5E0">win streak</span></div>
+      <div class="three"><div><b>${st.wins}</b><span>Wins</span></div><div><b>${st.losses}</b><span>Losses</span></div><div><b>${st.best_run}</b><span>Best run</span></div></div>
+    </div>
+    <div class="card" style="background:#fff;border:1px solid #ECEAF0">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:17px;font-family:Inter,sans-serif;font-weight:700">Likes per photo</h2><span class="muted" style="font-size:12px">${played} matchup${played === 1 ? '' : 's'}</span></div>
+      <div class="grid5">${grid}</div>
+      ${lowPh ? `<div class="tip"><span>Photo ${lowPh.position} gets the fewest likes. Swapping it could help your streak.</span><button data-swap="${esc(lowPh.id)}">Swap</button></div>` : ''}
+    </div>
+    <div class="card" style="background:#fff;border:1px solid #ECEAF0;gap:4px">
+      <h2 style="font-size:17px;font-family:Inter,sans-serif;font-weight:700;margin-bottom:4px">Recent matchups</h2>${rec}</div>`;
+}
+$('#b-refresh').onclick = loadLobby;
+$('#swap-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !swapPhoto) return;
+  toast('Uploading…');
+  try {
+    const path = await uploadOne(f);
+    const { error } = await sb.rpc('swap_photo', { p_photo: swapPhoto, p_path: path });
+    if (error) throw error;
+    toast('Photo swapped. Its likes start fresh.'); loadLobby();
+  } catch (err) { toast(errMsg(err)); }
+});
+
+// ---------------- post a set ----------------
+let postFiles = [], postTag = 'smile';
+function goPost() { postFiles = []; postTag = 'smile'; $('#custom-tag').value = ''; $('#mine2').checked = false; $('#post-status').textContent = ''; renderPost(); show('post'); }
+function currentTag() { const c = $('#custom-tag').value.trim().toLowerCase().replace(/^#/, ''); return c || postTag; }
+function renderPost() {
+  $('#tags').innerHTML = TAGS.map(t => `<button type="button" data-tag="${t}" aria-pressed="${!$('#custom-tag').value.trim() && t === postTag}">#${t}</button>`).join('');
+  $('#tags').querySelectorAll('[data-tag]').forEach(el => el.onclick = () => { postTag = el.dataset.tag; $('#custom-tag').value = ''; renderPost(); });
+  $('#prev').innerHTML = postFiles.map((f, i) => `<div><img src="${f.url}" alt="Photo ${i + 1}"><button type="button" data-rm="${i}" aria-label="Remove photo ${i + 1}">\u00d7</button></div>`).join('');
+  $('#prev').querySelectorAll('[data-rm]').forEach(el => el.onclick = () => { const [f] = postFiles.splice(+el.dataset.rm, 1); URL.revokeObjectURL(f.url); renderPost(); });
+  $('#count').textContent = `${postFiles.length} of 10. Pick at least 3; 10 is best.`;
+  const okTag = /^[a-z0-9_]{2,20}$/.test(currentTag());
+  $('#b-post').disabled = postFiles.length < 3 || !$('#mine2').checked || !okTag;
+}
+$('#custom-tag').addEventListener('input', renderPost);
+$('#mine2').addEventListener('change', renderPost);
+$('#files').addEventListener('change', e => {
+  const room = 10 - postFiles.length;
+  [...e.target.files].slice(0, room).forEach(file => postFiles.push({ file, url: URL.createObjectURL(file) }));
+  if (e.target.files.length > room) toast('Max 10 photos.');
+  e.target.value = ''; renderPost();
+});
+async function shrink(file) {
+  let src;
+  try { src = await createImageBitmap(file); }
+  catch { src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); }
+  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, k = Math.min(1, 1280 / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Could not read that photo.')), 'image/jpeg', 0.85));
+}
+async function uploadOne(file) {
+  const blob = await shrink(file);
+  const path = `${me}/${crypto.randomUUID()}.jpg`;
+  const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
+  if (error) throw error;
+  return path;
+}
+$('#b-post').addEventListener('click', async () => {
+  const btn = $('#b-post'); btn.disabled = true;
+  try {
+    const paths = [];
+    for (let i = 0; i < postFiles.length; i++) {
+      $('#post-status').textContent = `Uploading ${i + 1} of ${postFiles.length}…`;
+      paths.push(await uploadOne(postFiles[i].file));
+    }
+    $('#post-status').textContent = 'Posting…';
+    const { error } = await sb.rpc('submit_set', { p_tag: currentTag(), p_paths: paths });
+    if (error) throw error;
+    toast('Your set is live!'); goLobby();
+  } catch (e) { $('#post-status').textContent = errMsg(e); btn.disabled = false; }
+});
+
+// ---------------- tabs + start ----------------
+$('#t-vote').onclick = goVote;
+$('#b-skip').onclick = goVote;
+$('#t-lobby').onclick = goLobby;
+
+if (SUPABASE_URL.startsWith('PASTE') || SUPABASE_KEY.startsWith('PASTE') || !window.supabase) {
+  show('setup');
+} else {
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  sb.auth.onAuthStateChange((_ev, session) => { setTimeout(() => route(session), 0); });
+}
+}
+</script>
+</body>
+</html>
