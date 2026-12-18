@@ -66,7 +66,8 @@ nav.tabs svg{width:24px;height:24px}
 .stat .three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stat .three b{display:block;font-size:20px}.stat .three span{font-size:12px;color:#C9C4D2}
 .grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.ph{display:flex;flex-direction:column;align-items:center;gap:4px}
+.ph{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:0;cursor:pointer;color:inherit}
+.ph.add span{width:100%;aspect-ratio:3/4;border:2px dashed var(--line);border-radius:12px;display:grid;place-items:center;font-size:24px;color:var(--soft)}
 .ph img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;display:block}
 .ph.low img{outline:2px solid var(--right);outline-offset:-2px}
 .ph b{font-size:13px}.ph.low b{color:var(--right)}
@@ -132,6 +133,7 @@ nav.tabs svg{width:24px;height:24px}
   </header>
   <div id="lobby-body" style="display:flex;flex-direction:column;gap:12px"></div>
   <input type="file" id="swap-file" accept="image/*" hidden>
+  <input type="file" id="add-file" accept="image/*" hidden>
 </section>
 
 <section class="view" id="v-post" hidden>
@@ -165,6 +167,14 @@ nav.tabs svg{width:24px;height:24px}
   <button class="opt" data-reason="Nudity or sexual">Nudity or sexual</button>
   <button class="opt" data-reason="Hateful or harassing">Hateful or harassing</button>
   <button class="btn ghost" id="b-report-cancel">Cancel</button>
+</div></div>
+
+<div class="sheet" id="photo-sheet" hidden><div role="dialog" aria-label="Change this photo">
+  <h2 style="font-size:22px" id="ph-title">Photo</h2>
+  <p class="muted" style="margin:0">Swapping keeps your streak and record. Only this photo's likes start over.</p>
+  <button class="btn" id="b-ph-swap">Swap for a new photo</button>
+  <button class="btn ghost" id="b-ph-remove">Remove this photo</button>
+  <button class="btn ghost" id="b-ph-cancel">Cancel</button>
 </div></div>
 
 <div id="toast" role="status" hidden></div>
@@ -371,7 +381,7 @@ $('#report').querySelectorAll('[data-reason]').forEach(el => el.onclick = async 
 });
 
 // ---------------- lobby ----------------
-let lobbyTimer = null, lobbyBusy = false, swapPhoto = null;
+let lobbyTimer = null, lobbyBusy = false, swapPhoto = null, addSet = null, sheetPhoto = null;
 function startLobbyTimer() { stopLobbyTimer(); lobbyTimer = setInterval(() => { if (!document.hidden) loadLobby(); }, 30000); }
 function stopLobbyTimer() { clearInterval(lobbyTimer); lobbyTimer = null; }
 async function goLobby() { show('lobby'); await loadLobby(); }
@@ -398,6 +408,8 @@ async function loadLobby() {
         <p class="muted" style="text-align:center;margin:0">Posting again replaces your current set and starts its record over.</p>`;
       $('#b-lobby-new').onclick = goPost;
       body.querySelectorAll('[data-swap]').forEach(el => el.onclick = () => { swapPhoto = el.dataset.swap; $('#swap-file').click(); });
+      body.querySelectorAll('[data-ph]').forEach(el => el.onclick = () => openPhotoSheet(el.dataset.ph, el.dataset.pos, +el.dataset.count));
+      body.querySelectorAll('[data-add]').forEach(el => el.onclick = () => { addSet = el.dataset.add; $('#add-file').click(); });
     }
     $('#lobby-updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   } catch (e) { toast(errMsg(e)); }
@@ -415,7 +427,8 @@ function setHTML(st, photos, open, recent) {
   const played = st.wins + st.losses;
   const low = photos.length ? Math.min(...photos.map(p => p.likes)) : 0;
   const lowPh = played > 0 && photos.some(p => p.likes > low) ? photos.find(p => p.likes === low) : null;
-  const grid = photos.map(p => `<div class="ph ${lowPh && p.id === lowPh.id ? 'low' : ''}"><img src="${esc(url(p.path))}" alt="Photo ${p.position}"><b>${p.likes}</b></div>`).join('');
+  const grid = photos.map(p => `<button class="ph ${lowPh && p.id === lowPh.id ? 'low' : ''}" data-ph="${esc(p.id)}" data-pos="${p.position}" data-count="${photos.length}" aria-label="Photo ${p.position}, ${p.likes} likes. Tap to swap or remove"><img src="${esc(url(p.path))}" alt=""><b>${p.likes}</b></button>`).join('')
+    + (photos.length < 10 ? `<button class="ph add" data-add="${esc(st.id)}" aria-label="Add a photo"><span>+</span><b>Add</b></button>` : '');
   const rec = recent.length ? recent.map(r => `<div class="rec"><i style="background:${r.won ? 'var(--good)' : 'var(--bad)'}">${r.won ? 'W' : 'L'}</i>
       <span>${r.won ? 'Won' : 'Lost'} ${r.my_votes}\u2013${r.their_votes} ${r.opponent_streak > 0 ? 'vs a ' + r.opponent_streak + '-win streak' : ''}</span>
       <span class="muted" style="flex:none">${r.likes} like${r.likes === 1 ? '' : 's'}</span></div>`).join('')
@@ -427,6 +440,7 @@ function setHTML(st, photos, open, recent) {
     </div>
     <div class="card" style="background:#fff;border:1px solid #ECEAF0">
       <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:17px;font-family:Inter,sans-serif;font-weight:700">Likes per photo</h2><span class="muted" style="font-size:12px">${played} matchup${played === 1 ? '' : 's'}</span></div>
+      <p class="muted" style="margin:-4px 0 0;font-size:13px">Tap a photo to swap or remove it.</p>
       <div class="grid5">${grid}</div>
       ${lowPh ? `<div class="tip"><span>Photo ${lowPh.position} gets the fewest likes. Swapping it could help your streak.</span><button data-swap="${esc(lowPh.id)}">Swap</button></div>` : ''}
     </div>
@@ -434,6 +448,31 @@ function setHTML(st, photos, open, recent) {
       <h2 style="font-size:17px;font-family:Inter,sans-serif;font-weight:700;margin-bottom:4px">Recent matchups</h2>${rec}</div>`;
 }
 $('#b-refresh').onclick = loadLobby;
+function openPhotoSheet(id, pos, count) {
+  sheetPhoto = id;
+  $('#ph-title').textContent = 'Photo ' + pos;
+  const rm = $('#b-ph-remove'); rm.disabled = count <= 3;
+  rm.textContent = count <= 3 ? 'Can\u2019t remove: a set needs at least 3' : 'Remove this photo';
+  $('#photo-sheet').hidden = false;
+}
+$('#b-ph-cancel').onclick = () => { $('#photo-sheet').hidden = true; };
+$('#b-ph-swap').onclick = () => { $('#photo-sheet').hidden = true; swapPhoto = sheetPhoto; $('#swap-file').click(); };
+$('#b-ph-remove').onclick = async () => {
+  $('#photo-sheet').hidden = true;
+  const { error } = await sb.rpc('remove_photo', { p_photo: sheetPhoto });
+  if (error) return toast(errMsg(error));
+  toast('Photo removed.'); loadLobby();
+};
+$('#add-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !addSet) return;
+  toast('Uploading\u2026');
+  try {
+    const path = await uploadOne(f);
+    const { error } = await sb.rpc('add_photo', { p_set: addSet, p_path: path });
+    if (error) throw error;
+    toast('Photo added.'); loadLobby();
+  } catch (err) { toast(errMsg(err)); }
+});
 $('#swap-file').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f || !swapPhoto) return;
   toast('Uploading…');
