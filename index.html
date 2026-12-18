@@ -560,7 +560,7 @@ async function goTop() {
   if (!data || !data.length) { body.innerHTML = '<p class="muted">No sets yet. Be the first to post.</p>'; return; }
   body.innerHTML = data.map((r, n) => `<div class="top ${r.is_me ? 'me' : ''}">
       <span class="rk">${n + 1}</span>
-      ${r.photo ? `<img src="${esc(url(r.photo))}" alt="">` : '<img alt="">'}
+      ${r.photo ? `<img src="${esc(url(r.photo))}" alt="" loading="lazy">` : '<img alt="">'}
       <div class="who"><b>${esc(r.name)}${r.is_me ? '<span class="badge you">You</span>' : ''}${r.is_sample ? '<span class="badge">Sample</span>' : ''}</b>
         <span>Best run ${r.best_run} \u00b7 ${r.wins}\u2013${r.losses}</span></div>
       <span class="st" aria-label="${r.streak}-win streak">${r.streak}</span>
@@ -605,10 +605,10 @@ async function shrink(file) {
   let src;
   try { src = await createImageBitmap(file); }
   catch { src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); }
-  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, k = Math.min(1, 1280 / Math.max(w, h));
+  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, k = Math.min(1, 1080 / Math.max(w, h));
   const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
   c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
-  return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Could not read that photo.')), 'image/jpeg', 0.85));
+  return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Could not read that photo.')), 'image/jpeg', 0.8));
 }
 async function uploadOne(file) {
   const blob = await shrink(file);
