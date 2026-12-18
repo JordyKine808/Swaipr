@@ -33,7 +33,7 @@ h1,h2{font-family:'Space Grotesk',Inter,sans-serif;line-height:1.05;margin:0}
 .round{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;padding:0}
 .round svg{width:20px;height:20px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #EEEBF2;padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr}
+nav.tabs div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
 nav.tabs button{height:64px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--soft);font-weight:500}
 nav.tabs button[aria-current=page]{color:var(--ink);font-weight:600}
 nav.tabs svg{width:24px;height:24px}
@@ -90,6 +90,21 @@ nav.tabs svg{width:24px;height:24px}
 .sheet[hidden]{display:none}
 .sheet>div{background:#fff;width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 .sheet .opt{height:50px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left;padding:0 14px}
+.burst{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;pointer-events:none;animation:pop .7s ease-out forwards}
+@keyframes pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}60%{transform:scale(1);opacity:1}100%{transform:scale(1.1);opacity:0}}
+.top{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #ECEAF0}
+.top .rk{width:28px;font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:20px;text-align:center;flex:none}
+.top img{width:52px;height:68px;object-fit:cover;border-radius:12px;flex:none;background:var(--panel)}
+.top .who{flex:1;min-width:0}
+.top .who b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .who span{font-size:13px;color:var(--soft)}
+.top .st{font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:22px;flex:none}
+.top.me{background:#EEF2FF;border-radius:14px;padding:10px 8px;border-top-color:transparent}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--panel);color:var(--soft);margin-left:6px;vertical-align:2px}
+.badge.you{background:var(--left);color:#fff}
+.top .who .badge{font-size:11px;color:var(--soft)}.top .who .badge.you{color:#fff}
+.since{background:#EAF7EF;border-radius:16px;padding:12px 14px;font-size:14px;color:#14532D}
+.since b{font-weight:700}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -136,6 +151,15 @@ nav.tabs svg{width:24px;height:24px}
   <input type="file" id="add-file" accept="image/*" hidden>
 </section>
 
+<section class="view" id="v-top" hidden>
+  <header style="display:flex;justify-content:space-between;align-items:flex-end">
+    <div><h1 style="font-size:32px">Top smiles</h1><div class="muted">Ranked by current win streak</div></div>
+    <button class="round" id="b-top-refresh" aria-label="Refresh leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+  </header>
+  <div id="top-body"></div>
+  <button class="btn ghost" data-invite>Invite friends to Swaipr</button>
+</section>
+
 <section class="view" id="v-post" hidden>
   <h1 style="font-size:32px">Post your set</h1>
   <p class="muted">Upload once. Your set competes while you vote on others.</p>
@@ -157,6 +181,7 @@ nav.tabs svg{width:24px;height:24px}
 
 <nav class="tabs" id="nav" hidden><div>
   <button id="t-vote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg>Vote</button>
+  <button id="t-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>Top</button>
   <button id="t-lobby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Lobby</button>
 </div></nav>
 
@@ -199,14 +224,16 @@ const ICON = {
 };
 
 let sb = null, me = null, view = null, toastTimer = null;
-const VIEWS = ['setup', 'signin', 'onboard', 'vote', 'lobby', 'post'];
+const VIEWS = ['setup', 'signin', 'onboard', 'vote', 'top', 'lobby', 'post'];
 
 function show(v) {
   view = v;
   VIEWS.forEach(x => { $('#v-' + x).hidden = x !== v; });
-  $('#nav').hidden = !['vote', 'lobby', 'post'].includes(v);
+  $('#nav').hidden = !['vote', 'top', 'lobby', 'post'].includes(v);
   $('#t-vote').removeAttribute('aria-current');
   $('#t-lobby').removeAttribute('aria-current');
+  $('#t-top').removeAttribute('aria-current');
+  if (v === 'top') $('#t-top').setAttribute('aria-current', 'page');
   if (v === 'vote') $('#t-vote').setAttribute('aria-current', 'page');
   if (v === 'lobby' || v === 'post') $('#t-lobby').setAttribute('aria-current', 'page');
   if (v === 'lobby') startLobbyTimer(); else stopLobbyTimer();
@@ -281,7 +308,8 @@ async function renderEmpty() {
     <h1 style="font-size:28px">No new matchups right now</h1>
     <p class="muted">${hasSet ? 'You\u2019ve voted on everything open. Send the link to more friends so new sets come in.' : 'Post your set so you\u2019re in the game, and send the link to friends.'}</p>
     ${hasSet ? '' : '<button class="btn" id="b-empty-post">Post your set</button>'}
-    <button class="btn ghost" id="b-empty-retry">Check again</button></div>`;
+    <button class="btn ghost" id="b-empty-retry">Check again</button>
+    <button class="btn ghost" data-invite>Invite friends</button></div>`;
   $('#b-empty-retry').onclick = goVote;
   if (!hasSet) $('#b-empty-post').onclick = goPost;
 }
@@ -331,9 +359,20 @@ function renderVote() {
   } else {
     b.innerHTML = `${head}<div class="duo">${sideHTML(M.sides[0], 0)}${sideHTML(M.sides[1], 1)}</div>
       <div class="picks"><button class="btn l" data-pick="0">Left wins</button><button class="btn r" data-pick="1">Right wins</button></div>
-      <p class="muted" style="text-align:center;margin:0">Swipe a photo or use the arrows. Like as many as you want.</p>`;
+      <p class="muted" style="text-align:center;margin:0">Swipe to flip through. Double-tap a photo to like it.</p>`;
   }
   bindVote();
+}
+let lastTap = { t: 0, i: -1 }, tapTimer = null;
+function burst(el) {
+  const h = document.createElement('div'); h.className = 'burst';
+  h.innerHTML = '<svg viewBox="0 0 24 24" width="96" height="96" fill="#E0245E" stroke="#fff" stroke-width="1"><path d="M12 20s-7-4.4-9-8.7C1.6 8.1 3.6 4.5 7.1 4.5c2 0 3.4 1.1 4.9 2.8 1.5-1.7 2.9-2.8 4.9-2.8 3.5 0 5.5 3.6 4.1 6.8C19 15.6 12 20 12 20z"/></svg>';
+  el.appendChild(h); setTimeout(() => h.remove(), 800);
+}
+function doubleLike(i, el) {
+  const ph = M.sides[i].photos[M.sides[i].idx]; if (!ph) return;
+  burst(el);
+  if (!M.liked.has(ph.id)) like(i, true);
 }
 function step(i, d) { const sd = M.sides[i]; const n = sd.photos.length; if (!n) return; sd.idx = (sd.idx + d + n) % n; renderVote(); }
 function bindVote() {
@@ -349,13 +388,23 @@ function bindVote() {
       if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
       if (Math.abs(dx) > 35) { swiped = true; step(i, dx < 0 ? 1 : -1); }
     });
-    el.addEventListener('click', () => { if (swiped) { swiped = false; return; } if (M.focus === null) { M.focus = i; renderVote(); } });
+    el.addEventListener('click', () => {
+      if (swiped) { swiped = false; return; }
+      const now = Date.now();
+      if (now - lastTap.t < 320 && lastTap.i === i) {
+        clearTimeout(tapTimer); lastTap = { t: 0, i: -1 };
+        doubleLike(i, el); return;
+      }
+      lastTap = { t: now, i };
+      if (M.focus === null) tapTimer = setTimeout(() => { if (M && M.focus === null && M.picked === null) { M.focus = i; renderVote(); } }, 330);
+    });
   });
 }
-async function like(i) {
+async function like(i, fromTap) {
   const ph = M.sides[i].photos[M.sides[i].idx]; if (!ph) return;
   const was = M.liked.has(ph.id);
-  was ? M.liked.delete(ph.id) : M.liked.add(ph.id); renderVote();
+  was ? M.liked.delete(ph.id) : M.liked.add(ph.id);
+  if (fromTap) setTimeout(() => { if (M && M.picked === null) renderVote(); }, 700); else renderVote();
   const { data, error } = await sb.rpc('toggle_like', { p_photo: ph.id, p_matchup: M.id });
   if (error) { was ? M.liked.add(ph.id) : M.liked.delete(ph.id); renderVote(); return toast(errMsg(error)); }
   data ? M.liked.add(ph.id) : M.liked.delete(ph.id);
@@ -381,6 +430,7 @@ $('#report').querySelectorAll('[data-reason]').forEach(el => el.onclick = async 
 });
 
 // ---------------- lobby ----------------
+let sinceBase = undefined;
 let lobbyTimer = null, lobbyBusy = false, swapPhoto = null, addSet = null, sheetPhoto = null;
 function startLobbyTimer() { stopLobbyTimer(); lobbyTimer = setInterval(() => { if (!document.hidden) loadLobby(); }, 30000); }
 function stopLobbyTimer() { clearInterval(lobbyTimer); lobbyTimer = null; }
@@ -396,15 +446,31 @@ async function loadLobby() {
         <p class="muted" style="margin:0">Post your photos once. They compete while you vote.</p><button class="btn" id="b-lobby-post">Post your set</button></div>`;
       $('#b-lobby-post').onclick = goPost;
     } else {
+      const snap = {};
       const parts = await Promise.all(sets.map(async st => {
         const [p, o, r] = await Promise.all([
           sb.from('photos').select('*').eq('set_id', st.id).order('position'),
           sb.from('matchups').select('*').eq('status', 'open').or(`champ_set.eq.${st.id},challenger_set.eq.${st.id}`).limit(1),
           sb.rpc('my_recent', { p_set: st.id })
         ]);
+        const likes = (p.data || []).reduce((a, x) => a + x.likes, 0);
+        snap[st.id] = { likes, wins: st.wins, losses: st.losses };
         return setHTML(st, p.data || [], (o.data || [])[0], r.data || []);
       }));
-      body.innerHTML = parts.join('') + `<button class="btn ghost" id="b-lobby-new">Post a new set</button>
+      const key = 'swaipr-seen-' + me;
+      if (sinceBase === undefined) { try { sinceBase = JSON.parse(localStorage.getItem(key) || 'null'); } catch { sinceBase = null; } }
+      try { localStorage.setItem(key, JSON.stringify(snap)); } catch {}
+      let since = '';
+      if (sinceBase) {
+        let dl = 0, dw = 0, dlo = 0;
+        for (const id in snap) { const b = sinceBase[id]; if (!b) continue; dl += Math.max(0, snap[id].likes - b.likes); dw += Math.max(0, snap[id].wins - b.wins); dlo += Math.max(0, snap[id].losses - b.losses); }
+        const bits = [];
+        if (dl) bits.push(`<b>+${dl}</b> like${dl === 1 ? '' : 's'}`);
+        if (dw) bits.push(`<b>${dw}</b> win${dw === 1 ? '' : 's'}`);
+        if (dlo) bits.push(`<b>${dlo}</b> loss${dlo === 1 ? '' : 'es'}`);
+        if (bits.length) since = `<div class="since">Since your last visit: ${bits.join(' \u00b7 ')}</div>`;
+      }
+      body.innerHTML = since + parts.join('') + `<button class="btn ghost" data-invite>Invite friends to vote</button><button class="btn ghost" id="b-lobby-new">Post a new set</button>
         <p class="muted" style="text-align:center;margin:0">Posting again replaces your current set and starts its record over.</p>`;
       $('#b-lobby-new').onclick = goPost;
       body.querySelectorAll('[data-swap]').forEach(el => el.onclick = () => { swapPhoto = el.dataset.swap; $('#swap-file').click(); });
@@ -484,6 +550,36 @@ $('#swap-file').addEventListener('change', async e => {
   } catch (err) { toast(errMsg(err)); }
 });
 
+// ---------------- top ----------------
+async function goTop() {
+  show('top');
+  const body = $('#top-body');
+  body.innerHTML = '<p class="muted">Loading\u2026</p>';
+  const { data, error } = await sb.rpc('leaderboard');
+  if (error) { body.innerHTML = `<p class="muted">${esc(errMsg(error))}</p>`; return; }
+  if (!data || !data.length) { body.innerHTML = '<p class="muted">No sets yet. Be the first to post.</p>'; return; }
+  body.innerHTML = data.map((r, n) => `<div class="top ${r.is_me ? 'me' : ''}">
+      <span class="rk">${n + 1}</span>
+      ${r.photo ? `<img src="${esc(url(r.photo))}" alt="">` : '<img alt="">'}
+      <div class="who"><b>${esc(r.name)}${r.is_me ? '<span class="badge you">You</span>' : ''}${r.is_sample ? '<span class="badge">Sample</span>' : ''}</b>
+        <span>Best run ${r.best_run} \u00b7 ${r.wins}\u2013${r.losses}</span></div>
+      <span class="st" aria-label="${r.streak}-win streak">${r.streak}</span>
+    </div>`).join('') + '<p class="muted" style="font-size:12px;margin:8px 0 0">Big number = current win streak. It resets when a set loses.</p>';
+}
+$('#b-top-refresh').onclick = goTop;
+
+// ---------------- invite ----------------
+async function invite() {
+  const link = location.origin + location.pathname;
+  const text = 'Vote on whose smile wins on Swaipr, then post your own set:';
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Swaipr', text, url: link }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(link); toast('Link copied. Paste it to your friends.'); }
+  catch { toast('Share this link: ' + link); }
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-invite]')) invite(); });
+
 // ---------------- post a set ----------------
 let postFiles = [], postTag = 'smile';
 function goPost() { postFiles = []; postTag = 'smile'; $('#custom-tag').value = ''; $('#mine2').checked = false; $('#post-status').textContent = ''; renderPost(); show('post'); }
@@ -540,6 +636,7 @@ $('#b-post').addEventListener('click', async () => {
 $('#t-vote').onclick = goVote;
 $('#b-skip').onclick = goVote;
 $('#t-lobby').onclick = goLobby;
+$('#t-top').onclick = goTop;
 
 if (SUPABASE_URL.startsWith('PASTE') || SUPABASE_KEY.startsWith('PASTE') || !window.supabase) {
   show('setup');
