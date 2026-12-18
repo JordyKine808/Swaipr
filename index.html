@@ -206,7 +206,7 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
 }
 const errMsg = e => (e && (e.message || e.error_description)) || 'Something went wrong. Try again.';
-const url = path => sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
+const url = path => /^samples\/[\w-]+\.svg$/.test(path) ? path : sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
 
 // ---------------- auth ----------------
 async function route(session) {
@@ -256,7 +256,8 @@ async function goVote() {
     const set = s.data.find(x => x.id === id);
     const photos = p.data.filter(x => x.set_id === id);
     photos.forEach(ph => { const im = new Image(); im.src = url(ph.path); });
-    return { set, photos, idx: 0, name, color, sub: set && set.streak > 0 ? `On a ${set.streak}-win streak` : 'Challenger' };
+    const st = set && set.streak > 0 ? `On a ${set.streak}-win streak` : 'Challenger';
+    return { set, photos, idx: 0, name, color, sub: set && set.is_sample ? `Sample \u00b7 ${st}` : st };
   };
   M = { id: mid, tag: m.tag, sides: [side(m.champ_set, 'Left', 'var(--left)'), side(m.challenger_set, 'Right', 'var(--right)')],
         liked: new Set((l.data || []).map(x => x.photo_id)), focus: null, picked: null, result: null };
