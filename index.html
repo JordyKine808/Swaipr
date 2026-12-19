@@ -496,7 +496,7 @@ function setHTML(st, photos, open, recent) {
   const grid = photos.map(p => `<button class="ph ${lowPh && p.id === lowPh.id ? 'low' : ''}" data-ph="${esc(p.id)}" data-pos="${p.position}" data-count="${photos.length}" aria-label="Photo ${p.position}, ${p.likes} likes. Tap to swap or remove"><img src="${esc(url(p.path))}" alt=""><b>${p.likes}</b></button>`).join('')
     + (photos.length < 10 ? `<button class="ph add" data-add="${esc(st.id)}" aria-label="Add a photo"><span>+</span><b>Add</b></button>` : '');
   const rec = recent.length ? recent.map(r => `<div class="rec"><i style="background:${r.won ? 'var(--good)' : 'var(--bad)'}">${r.won ? 'W' : 'L'}</i>
-      <span>${r.won ? 'Won' : 'Lost'} ${r.my_votes}\u2013${r.their_votes} ${r.opponent_streak > 0 ? 'vs a ' + r.opponent_streak + '-win streak' : ''}</span>
+      <span>${r.won ? 'Won' : 'Lost'} ${r.my_votes}\u2013${r.their_votes}${r.my_votes === r.their_votes ? (r.won ? ' (ties go to the defender)' : ' (tie, defender kept it)') : ''} ${r.opponent_streak > 0 ? 'vs a ' + r.opponent_streak + '-win streak' : ''}</span>
       <span class="muted" style="flex:none">${r.likes} like${r.likes === 1 ? '' : 's'}</span></div>`).join('')
     : '<p class="muted" style="margin:0">No finished matchups yet. Results show up here.</p>';
   return `<div class="stat">
