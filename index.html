@@ -267,7 +267,7 @@ const SUPABASE_URL = 'https://aoqiplbfznophixchxlq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_mzS4tsh2hdS-LPBxUtUxSg_hAc-cESa';
 // ==============================================================================
 
-const CATS = ['smile', 'style', 'hair', 'vibe'];
+const CATS = ['smile', 'nails', 'style', 'hair', 'vibe'];
 let curTag = (() => { try { const t = localStorage.getItem('swaipr-tag'); return CATS.includes(t) ? t : 'smile'; } catch { return 'smile'; } })();
 const COOLDOWN_MIN = 1;
 const $ = s => document.querySelector(s);
@@ -307,7 +307,7 @@ function orderPhotos(ps) {
   return ps.slice().sort((a, b) => (isNew(b) - isNew(a)) || (isNew(a) && isNew(b) ? Date.parse(b.added_at) - Date.parse(a.added_at) : 0) || (b.likes - a.likes) || (a.position - b.position));
 }
 const showNew = ps => ps.some(p => !isNew(p));
-const url = path => /^samples\/[\w-]+\.svg$/.test(path) ? path : sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
+const url = path => /^samples\/[\w-]+\.svg$/.test(path) || /^https:\/\/images\.unsplash\.com\/photo-[\w-]+\?[\w=&]+$/.test(path) ? path : sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
 
 // ---------------- auth ----------------
 async function route(session) {
