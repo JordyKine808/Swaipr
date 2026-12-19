@@ -114,6 +114,9 @@ nav.tabs svg{width:24px;height:24px}
 .crown{position:absolute;left:8px;bottom:8px;right:8px;background:var(--good);color:#fff;font-size:12px;font-weight:700;padding:5px 8px;border-radius:999px;text-align:center}
 .newb{position:absolute;top:8px;left:8px;background:var(--like);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
 .ph{position:relative}.ph .newb{top:4px;left:4px;font-size:10px;padding:2px 6px}
+.dstreak{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:#C2410C;background:#FFF1EA;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.dstreak.warn{color:#7C2D12;background:#FDE68A}
+.dstreak.off{color:var(--soft);background:var(--panel);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -288,6 +291,31 @@ $('#f-onboard').addEventListener('submit', async e => {
   goPost();
 });
 
+// ---------------- daily voting streak ----------------
+let dayStreak = null; // { days, today }
+const dayKey = d => { const x = new Date(d); return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate(); };
+async function loadDayStreak() {
+  try {
+    const since = new Date(Date.now() - 400 * DAY).toISOString();
+    const { data, error } = await sb.from('duels').select('created_at').eq('voter', me).gte('created_at', since).order('created_at', { ascending: false }).limit(1000);
+    if (error) throw error;
+    const days = new Set((data || []).map(r => dayKey(r.created_at)));
+    const today = days.has(dayKey(Date.now()));
+    let n = 0, t = Date.now();
+    if (!today) t -= DAY; // a streak survives until the end of today
+    while (days.has(dayKey(t))) { n++; t -= DAY; }
+    dayStreak = { days: n, today };
+  } catch { dayStreak = null; }
+  return dayStreak;
+}
+const FLAME = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 8 0 1.4 1 2.5 2.3 2.5 1.6 0 2.4-1.4 2.2-3.3C17.6 11 19 13.4 19 16a7 7 0 0 1-14 0c0-4.4 3.2-6.6 4.6-9.3C10.5 5 11.3 3.6 12 2z"/></svg>';
+function streakChip() {
+  if (!dayStreak) return '';
+  const { days, today } = dayStreak;
+  if (!days) return '<span class="dstreak off">Vote today to start a streak</span>';
+  return `<span class="dstreak ${today ? '' : 'warn'}">${FLAME}${days}-day streak${today ? '' : ' \u00b7 vote today'}</span>`;
+}
+
 // ---------------- voting ----------------
 // Your pick stays on screen; the loser slides out and one new challenger comes in.
 let M = null;
@@ -341,6 +369,7 @@ async function goVote() {
     const isChamp = saved && saved.id === a;
     if (isChamp) A.kept = saved.kept || 0;
     M = { tag: A.set.tag, sides: [A, B], liked: new Set(), focus: null, champ: isChamp ? 0 : null, busy: false };
+    await loadDayStreak();
     await addLikes(M.sides);
     renderVote();
   } catch (e) {
@@ -384,7 +413,7 @@ function sideHTML(sd, i, big) {
 }
 function renderVote() {
   const b = $('#vote-body');
-  const head = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="pill">#${esc(M.tag)}</span></div>
+  const head = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="pill">#${esc(M.tag)}</span>${streakChip()}</div>
     <h1 style="font-size:30px">Who has the better ${esc(M.tag)}?</h1>`;
   if (M.focus !== null) {
     const i = M.focus, sd = M.sides[i], ph = sd.photos[sd.idx], on = ph && M.liked.has(ph.id);
@@ -459,6 +488,8 @@ async function pick(i) {
     const { data, error } = await sb.rpc('cast_duel', { p_winner: win.set.id, p_loser: lose.set.id });
     if (error) throw error;
     if (data >= 0) win.set.streak = data;
+    if (dayStreak && !dayStreak.today) { dayStreak = { days: dayStreak.days + 1, today: true }; toast(dayStreak.days > 1 ? `${dayStreak.days}-day voting streak!` : 'Voting streak started!'); }
+    else if (!dayStreak) loadDayStreak();
     win.kept = (M.champ === i ? win.kept : 0) + 1;
     M.champ = i; M.focus = null;
     saveChamp(win.set.id, win.kept);
@@ -531,7 +562,9 @@ async function loadLobby() {
         if (dlo) bits.push(`<b>${dlo}</b> loss${dlo === 1 ? '' : 'es'}`);
         if (bits.length) since = `<div class="since">Since your last visit: ${bits.join(' \u00b7 ')}</div>`;
       }
-      body.innerHTML = since + parts.join('') + `<button class="btn ghost" data-invite>Invite friends to vote</button><button class="btn ghost" id="b-lobby-new">Post a new set</button>
+      await loadDayStreak();
+      const ds = dayStreak && dayStreak.days ? `<div class="since" style="background:#FFF1EA;color:#7C2D12">${FLAME} <b>${dayStreak.days}-day</b> voting streak${dayStreak.today ? '. Nice.' : '. Vote today to keep it.'}</div>` : '';
+      body.innerHTML = since + ds + parts.join('') + `<button class="btn ghost" data-invite>Invite friends to vote</button><button class="btn ghost" id="b-lobby-new">Post a new set</button>
         <p class="muted" style="text-align:center;margin:0">Posting again replaces your current set and starts its record over.</p>`;
       $('#b-lobby-new').onclick = goPost;
       body.querySelectorAll('[data-swap]').forEach(el => el.onclick = () => { swapPhoto = el.dataset.swap; $('#swap-file').click(); });
