@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
@@ -186,6 +188,61 @@ nav.tabs svg{width:24px;height:24px}
 .mini.add span{width:56px;height:74px;border:2px dashed var(--line);border-radius:10px;display:grid;place-items:center;font-size:20px;color:var(--soft)}
 .clast{font-size:13px;color:var(--soft);display:flex;align-items:center;gap:6px}
 .clast i{width:8px;height:8px;border-radius:50%;flex:none}
+
+/* ===== dark theme ===== */
+:root{--ink:#F5F5F7;--soft:#8E8E98;--line:#2A2A31;--bg:#000;--panel:#141418;--left:#6E93FF;--right:#FF7A45;--like:#FF3B5C;--good:#34D399;--bad:#FF8A65}
+html,body{background:#000;color:#F5F5F7}
+h1,h2{letter-spacing:-.5px}
+.btn{background:#fff;color:#000}
+.btn.ghost{background:#16161B;color:#fff;border:1px solid #2A2A31}
+.pill{background:#fff;color:#000}
+.field input[type=text],.field input[type=email]{background:#141418;color:#fff;border-color:#2A2A31}
+.check input{accent-color:#fff}
+.card{background:#101014;border:1px solid #1F1F25}
+.round{background:#16161B;border-color:#2A2A31}
+nav.tabs{background:rgba(0,0,0,.72);border-top:1px solid #ffffff12}
+nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
+#toast{background:rgba(28,28,34,.92);color:#fff;border:1px solid #ffffff1a;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:999px;padding:11px 18px;font-size:14px;font-weight:600}
+.tile{background:#141418;box-shadow:none}
+.side.champ .tile{box-shadow:0 0 0 2px #fff}
+.crown{background:#fff;color:#000}
+.picks .btn{height:56px;font-size:17px;font-weight:700;letter-spacing:0;border:1px solid #2E2E36;color:#fff;box-shadow:none}
+.picks .btn.l,.picks .btn.r{background:#16161B;box-shadow:none}
+.picks .btn:active{background:linear-gradient(135deg,#FF5F6D,#FFA34D);border-color:transparent;transform:scale(.96)}
+.picks .btn svg{width:18px;height:18px;vertical-align:-3px;margin:0 4px}
+.info b{font-size:15px;font-weight:700}.info span{font-weight:500;opacity:.75}
+.act{background:rgba(0,0,0,.28);border:1px solid #ffffff26}
+.act.on{background:#fff;border-color:#fff}
+.act.fired{background:linear-gradient(135deg,#FF5F6D,#FFA34D);border-color:transparent}
+.act svg{width:21px;height:21px}
+.coach{background:rgba(0,0,0,.7);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.coach>div{background:#16161B;color:#fff;border:1px solid #2A2A31}
+.coach span{color:#C9C9D1}
+.sheet{background:rgba(0,0,0,.6)}
+.sheet>div{background:#121216;color:#fff;border-top:1px solid #2A2A31}
+.sheet .opt{background:#1A1A1F;border-color:#2A2A31;color:#fff}
+.stat{background:linear-gradient(160deg,#1A1A22,#0E0E12);border:1px solid #26262E}
+.stat .tag{background:#fff;color:#000}
+.tip{background:#1E1410;color:#FFD2BF}
+.rec,.top{border-top-color:#1C1C22}
+.top.me{background:#12182E}
+.badge{background:#1F1F25}
+.since{background:#0D1F16;color:#A7F3D0;border:1px solid #14532D}
+.dstreak{background:#24160E;color:#FFB38A}
+.dstreak.warn{background:#2E2608;color:#FDE68A}
+.dstreak.off{background:#141418}
+.chips button,.cats button,.tagopts button,.showchip{background:#121216;border-color:#26262E;color:#E5E5EA}
+.chips button[aria-pressed=true],.cats button[aria-pressed=true],.tagopts button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.cats button{height:36px;font-weight:600}
+.seg button[aria-pressed=true]{background:#2A2A31;box-shadow:none;color:#fff}
+.catcard{background:#0E0E12;border-color:#1E1E24}
+.ccount span{background:#0D1F16;color:#A7F3D0}
+.ccount span.zero{background:#141418}
+.ccount span.warn{background:#24160E;color:#FFB38A}
+.mini .fb{background:#000;color:#fff}
+.dots span{background:#3A3A42}.dots span.on{background:#fff}
+.brand{font-size:22px}
+.brand img{width:28px;height:28px;border-radius:8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -535,6 +592,9 @@ async function renderEmpty() {
   $('#vote-body').querySelectorAll('[data-vcat]').forEach(el => el.onclick = () => setTag(el.dataset.vcat));
   if (!hasSet) $('#b-empty-post').onclick = goPost;
 }
+const CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+const CHEV_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
+const FIRE_W = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c1 3.4-1.6 5-1.6 8 0 1.4 1 2.5 2.3 2.5 1.6 0 2.5-1.4 2.2-3.3 2.6 1.6 4.1 4 4.1 6.6A7 7 0 0 1 5 16.3c0-4.4 3.2-6.6 4.6-9.3.9-1.7 1.7-3.1 2.4-4.5z"/></svg>';
 const HEART_W = on => `<svg viewBox="0 0 24 24" fill="${on ? '#E0245E' : 'none'}" stroke="${on ? '#E0245E' : '#fff'}" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-8.7C1.6 8.1 3.6 4.5 7.1 4.5c2 0 3.4 1.1 4.9 2.8 1.5-1.7 2.9-2.8 4.9-2.8 3.5 0 5.5 3.6 4.1 6.8C19 15.6 12 20 12 20z"/></svg>`;
 function sideHTML(sd, i, big) {
   const ph = sd.photos[sd.idx]; const on = ph && M.liked.has(ph.id);
@@ -552,10 +612,10 @@ function sideHTML(sd, i, big) {
       <div class="bars" aria-hidden="true">${bars}</div>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
       <button class="more" data-more="${i}" aria-label="More options">\u22EF</button>
-      <div class="info"><b>${NAMES[i]}</b><span>${esc(subFor(sd))}</span></div>
+      <div class="info"><b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'New challenger'}</b>${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
       <div class="acts">
         <button class="act ${on ? 'on' : ''}" data-like="${i}" aria-pressed="${on}" aria-label="Like this photo">${HEART_W(on)}</button>
-        <button class="act ${fired ? 'on' : ''}" data-fire="${i}" aria-label="Give your Fire">\u{1F525}</button>
+        <button class="act ${fired ? 'fired' : ''}" data-fire="${i}" aria-label="Give your Fire">${FIRE_W}</button>
       </div>
     </div>
   </section>`;
@@ -579,17 +639,17 @@ function renderVote() {
       <div style="display:flex;gap:10px">
         <button class="btn ghost" style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px" data-like="${i}" aria-pressed="${on}">${ICON.heart(on).replace('<svg', '<svg width="22" height="22"')}${on ? 'Liked' : 'Like'}</button>
         <button class="btn ghost" style="flex:1" data-fire="${i}" ${M.fired ? 'aria-disabled="true"' : ''}>\u{1F525} ${M.fired === (ph && ph.id) ? 'Fired' : M.fired ? 'Used today' : 'Fire'}</button></div>
-      <button class="btn" style="background:${COLORS[i]}" data-pick="${i}">${NAMES[i]} wins</button>`;
+      <button class="btn" data-pick="${i}">Pick this one</button>`;
     $('#b-back').onclick = () => { M.focus = null; renderVote(); };
   } else {
     b.innerHTML = `${head}<div class="duo">${sideHTML(M.sides[0], 0)}${sideHTML(M.sides[1], 1)}</div>
-      <div class="picks"><button class="btn l" data-pick="0">Left wins</button><button class="btn r" data-pick="1">Right wins</button></div>
+      <div class="picks"><button class="btn l" data-pick="0" aria-label="Pick left">${CHEV_L}Pick</button><button class="btn r" data-pick="1" aria-label="Pick right">Pick${CHEV_R}</button></div>
       ${coachSeen() ? '' : `<div class="coach" role="dialog" aria-label="How to play"><div>
         <b style="font-size:18px">How to play</b>
-        <span>\u{1F449} Tap the left or right edge of a photo to flip through</span>
-        <span>\u2764\uFE0F Double-tap the middle to like</span>
-        <span>\u{1F525} Press and hold to give your 1 Fire a day</span>
-        <span>\u{1F3C6} Your pick stays. A new challenger comes in.</span>
+        <span>Tap the left or right edge of a photo to flip through</span>
+        <span>Double-tap the middle to like</span>
+        <span>Press and hold to give your 1 Fire a day</span>
+        <span>Your pick stays. A new challenger comes in.</span>
         <button class="btn" id="b-coach">Got it</button></div></div>`}`;
     M.sides.forEach(s => { s.fresh = false; });
   }
@@ -777,7 +837,7 @@ async function loadLobby() {
         if (bits.length) since = `<div class="since">Since your last visit: ${bits.join(' \u00b7 ')}</div>`;
       }
       await loadDayStreak();
-      const ds = dayStreak && dayStreak.days ? `<div class="since" style="background:#FFF1EA;color:#7C2D12">${FLAME} <b>${dayStreak.days}-day</b> voting streak${dayStreak.today ? '. Nice.' : '. Vote today to keep it.'}</div>` : '';
+      const ds = dayStreak && dayStreak.days ? `<div class="since" style="background:#24160E;color:#FFB38A;border-color:#4A2A16">${FLAME} <b>${dayStreak.days}-day</b> voting streak${dayStreak.today ? '. Nice.' : '. Vote today to keep it.'}</div>` : '';
       body.innerHTML = since + ds + parts.join('') + `<button class="btn ghost" data-invite>Invite friends to vote</button><button class="btn ghost" id="b-lobby-new">Edit photos and categories</button>`;
       $('#b-lobby-new').onclick = goPost;
       body.querySelectorAll('[data-edit]').forEach(el => el.onclick = goPost);
