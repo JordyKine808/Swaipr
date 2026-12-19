@@ -37,7 +37,7 @@ h1,h2{font-family:'Space Grotesk',Inter,sans-serif;line-height:1.05;margin:0}
 .card{background:var(--panel);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .round{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;padding:0}
 .round svg{width:20px;height:20px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #EEEBF2;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.82);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);border-top:1px solid #0000000d;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
 nav.tabs button{height:64px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--soft);font-weight:500}
 nav.tabs button[aria-current=page]{color:var(--ink);font-weight:600}
@@ -47,9 +47,9 @@ nav.tabs svg{width:24px;height:24px}
 /* voting */
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .side{display:flex;flex-direction:column;gap:8px;min-width:0}
-.tile{position:relative;border:0;padding:0;width:100%;aspect-ratio:3/4.4;border-radius:20px;overflow:hidden;background:var(--panel);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.tile{position:relative;display:block;border:0;padding:0;width:100%;aspect-ratio:3/4.9;border-radius:22px;box-shadow:0 10px 30px -12px #16121F55;cursor:pointer;overflow:hidden;background:var(--panel);touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .tile img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.tile .n{position:absolute;top:8px;right:8px;background:#000a;color:#fff;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px}
+.tile .n{display:none;position:absolute;top:8px;right:8px;background:#000a;color:#fff;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px}
 .dots{display:flex;gap:4px;justify-content:center}
 .dots span{width:6px;height:6px;border-radius:50%;background:#CFCBD6}
 .dots span.on{background:var(--ink)}
@@ -58,7 +58,29 @@ nav.tabs svg{width:24px;height:24px}
 .cap b{font-size:15px}.cap span{font-size:13px;color:var(--soft)}
 .link{border:0;background:none;color:var(--soft);font-size:13px;text-decoration:underline;padding:8px;align-self:center}
 .picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.picks .btn.l{background:var(--left)}.picks .btn.r{background:var(--right)}
+.picks .btn{height:58px;border-radius:999px;font-size:18px;letter-spacing:.2px;transition:transform .12s}
+.picks .btn:active{transform:scale(.96)}
+.picks .btn.l{background:linear-gradient(135deg,#4F7BFF,#2449B8);box-shadow:0 8px 20px -8px #2449B8}
+.picks .btn.r{background:linear-gradient(135deg,#FF8A4C,#D9480F);box-shadow:0 8px 20px -8px #D9480F}
+.bars{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:3px;z-index:2}
+.bars i{flex:1;height:3px;border-radius:2px;background:#ffffff59}
+.bars i.on{background:#fff}
+.shade{position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(to top,#000000b3,#0000);pointer-events:none}
+.shade.top{top:0;bottom:auto;height:22%;background:linear-gradient(to bottom,#0000004d,#0000)}
+.info{position:absolute;left:10px;bottom:10px;right:52px;color:#fff;text-align:left;display:flex;flex-direction:column;gap:1px;pointer-events:none;text-shadow:0 1px 4px #0006}
+.info b{font-size:16px;font-weight:800}.info span{font-size:12px;opacity:.92;font-weight:600}
+.acts{position:absolute;right:6px;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.act{width:40px;height:40px;border-radius:50%;border:0;background:#ffffff26;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:grid;place-items:center;padding:0;color:#fff;font-size:19px}
+.act svg{width:22px;height:22px}
+.act.on{background:#fff}
+.more{position:absolute;top:16px;right:6px;width:34px;height:30px;border:0;background:none;color:#fff;font-size:20px;font-weight:800;line-height:1;z-index:2;text-shadow:0 1px 4px #0008;padding:0}
+.tags{position:absolute;top:20px;left:8px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;z-index:2}
+.tags span{position:static}
+.duo .tile{aspect-ratio:auto;height:max(300px,calc(100dvh - 330px - env(safe-area-inset-bottom)))}
+.coach{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:40;padding:20px}
+.coach>div{background:#fff;border-radius:24px;padding:22px 20px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:12px;font-size:15px}
+.brand{display:flex;align-items:center;gap:8px;font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:20px;letter-spacing:-.3px}
+.brand img{width:30px;height:30px;border-radius:8px}
 .big{aspect-ratio:3/4}
 .overlay{position:absolute;top:50%;transform:translateY(-50%)}
 .center{text-align:center;align-items:center;justify-content:center;min-height:60dvh}
@@ -100,7 +122,7 @@ nav.tabs svg{width:24px;height:24px}
 .tile,.tile img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .fire{position:absolute;left:50%;top:50%;font-size:110px;line-height:1;margin:-62px 0 0 -55px;pointer-events:none;animation:firepop 1.1s ease-out forwards;filter:drop-shadow(0 4px 12px #E8592A99)}
 @keyframes firepop{0%{transform:scale(.2) rotate(-12deg);opacity:0}20%{transform:scale(1.35) rotate(6deg);opacity:1}45%{transform:scale(1) rotate(0)}80%{opacity:1}100%{transform:scale(1.2) translateY(-30px);opacity:0}}
-.firedb{position:absolute;left:8px;bottom:8px;background:#E8592A;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 8px}
+.firedb{position:static;background:#E8592A;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 8px}
 .mini .fb{position:absolute;top:2px;right:2px;font-size:11px;background:#fff;border-radius:999px;padding:0 4px;line-height:16px}
 .top{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #ECEAF0}
 .top .rk{width:28px;font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:20px;text-align:center;flex:none}
@@ -117,8 +139,8 @@ nav.tabs svg{width:24px;height:24px}
 .since b{font-weight:700}
 .side.fresh{animation:slidein .35s ease-out}
 @keyframes slidein{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
-.side.champ .tile{box-shadow:0 0 0 3px var(--good)}
-.crown{position:absolute;left:8px;bottom:8px;right:8px;background:var(--good);color:#fff;font-size:12px;font-weight:700;padding:5px 8px;border-radius:999px;text-align:center}
+.side.champ .tile{box-shadow:0 0 0 3px #22C55E,0 10px 30px -12px #16121F55}
+.crown{background:#22C55E;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px}
 .newb{position:absolute;top:8px;left:8px;background:var(--like);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
 .ph{position:relative}.ph .newb{top:4px;left:4px;font-size:10px;padding:2px 6px}
 .dstreak{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:#C2410C;background:#FFF1EA;padding:5px 10px;border-radius:999px;white-space:nowrap}
@@ -254,6 +276,12 @@ nav.tabs svg{width:24px;height:24px}
   <div class="seg three" id="ms-s"><button type="button" data-s="w">Women</button><button type="button" data-s="m">Men</button><button type="button" data-s="all">Everyone</button></div>
   <p class="muted" style="font-size:12px;margin:0">Matchups are always women vs women or men vs men. Change this anytime from the vote screen.</p>
   <button class="btn" id="b-me-save">Save</button>
+</div></div>
+
+<div class="sheet" id="opt-sheet" hidden><div role="dialog" aria-label="Photo options">
+  <button class="opt" id="b-opt-big">View bigger</button>
+  <button class="opt" id="b-opt-report" style="color:var(--right)">Report this set</button>
+  <button class="btn ghost" id="b-opt-cancel">Cancel</button>
 </div></div>
 
 <div class="sheet" id="report" hidden><div role="dialog" aria-label="Report this set">
@@ -506,33 +534,40 @@ async function renderEmpty() {
   $('#vote-body').querySelectorAll('[data-vcat]').forEach(el => el.onclick = () => setTag(el.dataset.vcat));
   if (!hasSet) $('#b-empty-post').onclick = goPost;
 }
+const HEART_W = on => `<svg viewBox="0 0 24 24" fill="${on ? '#E0245E' : 'none'}" stroke="${on ? '#E0245E' : '#fff'}" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-8.7C1.6 8.1 3.6 4.5 7.1 4.5c2 0 3.4 1.1 4.9 2.8 1.5-1.7 2.9-2.8 4.9-2.8 3.5 0 5.5 3.6 4.1 6.8C19 15.6 12 20 12 20z"/></svg>`;
 function sideHTML(sd, i, big) {
   const ph = sd.photos[sd.idx]; const on = ph && M.liked.has(ph.id);
-  const dots = sd.photos.map((_, j) => `<span class="${j === sd.idx ? 'on' : ''}"></span>`).join('');
+  const bars = sd.photos.map((_, j) => `<i class="${j <= sd.idx ? 'on' : ''}"></i>`).join('');
   const champ = M.champ === i && sd.kept > 0;
+  const fired = ph && M.fired === ph.id;
+  const tags = [
+    champ && !big ? `<span class="crown">Your pick \u00b7 ${sd.kept} in a row</span>` : '',
+    ph && isNew(ph) && showNew(sd.photos) ? '<span class="newb">New</span>' : '',
+    fired ? '<span class="firedb">\u{1F525} Your Fire</span>' : ''].join('');
   return `<section class="side ${sd.fresh && !big ? 'fresh' : ''} ${champ ? 'champ' : ''}">
-    <div style="position:relative">
-      <button class="tile ${big ? 'big' : ''}" data-tile="${i}" aria-label="${big ? 'Swipe to see more photos' : 'Open the ' + NAMES[i].toLowerCase() + ' set'}">
-        ${ph ? `<img src="${esc(url(ph.path))}" alt="">` : ''}<span class="n">${sd.idx + 1}/${sd.photos.length}</span>${ph && isNew(ph) && showNew(sd.photos) ? '<span class="newb">New</span>' : ''}${ph && M.fired === ph.id ? '<span class="firedb">\u{1F525} Your Fire</span>' : ''}
-        ${champ && !big ? `<span class="crown">Your pick \u00b7 ${sd.kept} in a row</span>` : ''}</button>
-      ${big ? `<button class="round overlay" style="left:8px" data-step="${i}" data-d="-1" aria-label="Previous photo">${ICON.prev}</button>
-               <button class="round overlay" style="right:8px" data-step="${i}" data-d="1" aria-label="Next photo">${ICON.next}</button>` : ''}
+    <div class="tile ${big ? 'big' : ''}" data-tile="${i}" role="button" tabindex="0" aria-label="${NAMES[i]} set, photo ${sd.idx + 1} of ${sd.photos.length}. Tap the sides to flip photos">
+      ${ph ? `<img src="${esc(url(ph.path))}" alt="">` : ''}
+      <div class="shade top"></div><div class="shade"></div>
+      <div class="bars" aria-hidden="true">${bars}</div>
+      ${tags ? `<div class="tags">${tags}</div>` : ''}
+      <button class="more" data-more="${i}" aria-label="More options">\u22EF</button>
+      <div class="info"><b>${NAMES[i]}</b><span>${esc(subFor(sd))}</span></div>
+      <div class="acts">
+        <button class="act ${on ? 'on' : ''}" data-like="${i}" aria-pressed="${on}" aria-label="Like this photo">${HEART_W(on)}</button>
+        <button class="act ${fired ? 'on' : ''}" data-fire="${i}" aria-label="Give your Fire">\u{1F525}</button>
+      </div>
     </div>
-    <div class="dots" aria-hidden="true">${dots}</div>
-    ${big ? '' : `<div class="ctrl">
-      <button class="round" data-step="${i}" data-d="-1" aria-label="Previous photo">${ICON.prev}</button>
-      <button class="round" style="width:52px;border-radius:999px" data-like="${i}" aria-pressed="${on}" aria-label="Like this photo">${ICON.heart(on)}</button>
-      <button class="round" data-step="${i}" data-d="1" aria-label="Next photo">${ICON.next}</button></div>
-    <div class="cap"><b>${NAMES[i]}</b><span>${esc(subFor(sd))}</span></div>
-    <button class="link" data-report="${i}">Report</button>`}
   </section>`;
 }
+function coachSeen() { try { return !!localStorage.getItem('swaipr-coach'); } catch { return true; } }
+document.addEventListener('click', e => { if (e.target.id === 'b-coach') { try { localStorage.setItem('swaipr-coach', '1'); } catch {} const c = document.querySelector('.coach'); if (c) c.remove(); } });
 function showChip() { return `<button class="showchip" data-showme>Showing: ${SHOW_LABEL[(prof && prof.show_me) || 'all']} \u25BE</button>`; }
 document.addEventListener('click', e => { if (e.target.closest('[data-showme]')) openMe(); });
 function renderVote() {
   const b = $('#vote-body');
-  const head = `<div class="cats">${catChips('data-vcat', M.tag)}</div>
-    <h1 style="font-size:30px">Who has the better ${esc(M.tag)}?</h1><div style="margin-top:-6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${streakChip()}${showChip()}</div>`;
+  const head = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="brand"><img src="icon.svg" alt="">Swaipr</div>${showChip()}</div>
+    <div class="cats">${catChips('data-vcat', M.tag)}</div>
+    ${streakChip() ? `<div>${streakChip()}</div>` : ''}`;
   if (M.focus !== null) {
     const i = M.focus, sd = M.sides[i], ph = sd.photos[sd.idx], on = ph && M.liked.has(ph.id);
     b.innerHTML = `${head}
@@ -548,7 +583,13 @@ function renderVote() {
   } else {
     b.innerHTML = `${head}<div class="duo">${sideHTML(M.sides[0], 0)}${sideHTML(M.sides[1], 1)}</div>
       <div class="picks"><button class="btn l" data-pick="0">Left wins</button><button class="btn r" data-pick="1">Right wins</button></div>
-      <p class="muted" style="text-align:center;margin:0">Your pick stays and a new challenger comes in. Double-tap to like. Press and hold to give your one \u{1F525} Fire${M.fired ? ' (used today)' : ' today'}.</p>`;
+      ${coachSeen() ? '' : `<div class="coach" role="dialog" aria-label="How to play"><div>
+        <b style="font-size:18px">How to play</b>
+        <span>\u{1F449} Tap the sides of a photo to flip through</span>
+        <span>\u2764\uFE0F Double-tap to like</span>
+        <span>\u{1F525} Press and hold to give your 1 Fire a day</span>
+        <span>\u{1F3C6} Your pick stays. A new challenger comes in.</span>
+        <button class="btn" id="b-coach">Got it</button></div></div>`}`;
     M.sides.forEach(s => { s.fresh = false; });
   }
   bindVote();
@@ -586,14 +627,15 @@ function bindVote() {
   const b = $('#vote-body');
   b.querySelectorAll('[data-vcat]').forEach(el => el.onclick = () => { if (el.dataset.vcat !== M.tag) setTag(el.dataset.vcat); });
   b.querySelectorAll('[data-step]').forEach(el => el.onclick = () => step(+el.dataset.step, +el.dataset.d));
-  b.querySelectorAll('[data-like]').forEach(el => el.onclick = () => like(+el.dataset.like));
-  b.querySelectorAll('[data-fire]').forEach(el => el.onclick = () => fire(+el.dataset.fire, b.querySelector(`[data-tile="${el.dataset.fire}"]`)));
+  b.querySelectorAll('[data-like]').forEach(el => el.onclick = e => { e.stopPropagation(); like(+el.dataset.like); });
+  b.querySelectorAll('[data-fire]').forEach(el => el.onclick = e => (e.stopPropagation(), fire(+el.dataset.fire, b.querySelector(`[data-tile="${el.dataset.fire}"]`))));
   b.querySelectorAll('[data-pick]').forEach(el => el.onclick = () => pick(+el.dataset.pick));
-  b.querySelectorAll('[data-report]').forEach(el => el.onclick = () => openReport(M.sides[+el.dataset.report].set.id));
+  b.querySelectorAll('[data-more]').forEach(el => el.onclick = e => { e.stopPropagation(); openOpts(+el.dataset.more); });
   b.querySelectorAll('[data-tile]').forEach(el => {
     const i = +el.dataset.tile; let x0 = null, y0 = null, swiped = false, held = false, holdT = null;
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
       x0 = e.clientX; y0 = e.clientY; swiped = false; held = false; clearTimeout(holdT);
       holdT = setTimeout(() => { held = true; x0 = null; fire(i, el); }, 550);
     });
@@ -604,8 +646,10 @@ function bindVote() {
       if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
       if (Math.abs(dx) > 35) { swiped = true; step(i, dx < 0 ? 1 : -1); }
     });
-    el.addEventListener('click', () => {
+    el.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
       if (held) { held = false; return; }
+      const r = el.getBoundingClientRect(), back = e.clientX - r.left < r.width / 3;
       if (swiped) { swiped = false; return; }
       const now = Date.now();
       if (now - lastTap.t < 320 && lastTap.i === i) {
@@ -613,7 +657,7 @@ function bindVote() {
         doubleLike(i, el); return;
       }
       lastTap = { t: now, i };
-      if (M.focus === null) tapTimer = setTimeout(() => { if (M && M.focus === null && !M.busy) { M.focus = i; renderVote(); } }, 330);
+      tapTimer = setTimeout(() => { if (M && !M.busy) step(i, back ? -1 : 1); }, 300);
     });
   });
 }
@@ -655,6 +699,13 @@ async function pick(i) {
 }
 function b_disable() { $('#vote-body').querySelectorAll('[data-pick]').forEach(el => { el.disabled = true; }); }
 async function pick_refresh() { saveChamp(null); M = null; goVote(); }
+
+// ---------------- photo options ----------------
+let optSide = null;
+function openOpts(i) { optSide = i; $('#b-opt-big').hidden = M.focus !== null; $('#opt-sheet').hidden = false; }
+$('#b-opt-cancel').onclick = () => { $('#opt-sheet').hidden = true; };
+$('#b-opt-big').onclick = () => { $('#opt-sheet').hidden = true; if (M) { M.focus = optSide; renderVote(); } };
+$('#b-opt-report').onclick = () => { $('#opt-sheet').hidden = true; if (M) openReport(M.sides[optSide].set.id); };
 
 // ---------------- report ----------------
 let reportSet = null;
