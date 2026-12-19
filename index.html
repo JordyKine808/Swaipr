@@ -129,6 +129,8 @@ nav.tabs svg{width:24px;height:24px}
 .cats button{flex:none;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:14px}
 .cats button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border-radius:14px;padding:4px;gap:4px}
+.seg.three{grid-template-columns:repeat(3,1fr)}
+.showchip{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;color:inherit}
 .seg button{height:40px;border:0;border-radius:10px;background:none;font-weight:700}
 .seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #0002}
 .pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -188,6 +190,9 @@ nav.tabs svg{width:24px;height:24px}
   <h1 style="font-size:32px;padding-top:24px">Before you start</h1>
   <form id="f-onboard" style="display:flex;flex-direction:column;gap:16px">
     <label class="field">Display name<input id="dname" type="text" maxlength="30" required autocomplete="nickname"></label>
+    <div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:15px">I'm a…</b>
+      <div class="seg three" id="ob-g"><button type="button" data-g="w" aria-pressed="false">Woman</button><button type="button" data-g="m" aria-pressed="false">Man</button><button type="button" data-g="" aria-pressed="false">Skip</button></div>
+      <span class="muted" style="font-size:12px">So your photos go up against people like you. Matchups are women vs women and men vs men.</span></div>
     <label class="check"><input id="adult" type="checkbox" required><span>I'm 18 or older.</span></label>
     <label class="check"><input id="mine" type="checkbox" required><span>I'll only post photos of myself, never of anyone else.</span></label>
     <button class="btn" type="submit">Let's go</button>
@@ -215,6 +220,7 @@ nav.tabs svg{width:24px;height:24px}
   </header>
   <div class="chips" id="top-cats"></div>
   <div class="seg" id="top-mode"><button type="button" data-mode="sets" aria-pressed="true">Top sets</button><button type="button" data-mode="photos" aria-pressed="false">Top photos</button></div>
+  <div class="seg three" id="top-g"><button type="button" data-tg="">Everyone</button><button type="button" data-tg="w">Women</button><button type="button" data-tg="m">Men</button></div>
   <div id="top-body"></div>
   <button class="btn ghost" data-invite>Invite friends to Swaipr</button>
 </section>
@@ -239,6 +245,16 @@ nav.tabs svg{width:24px;height:24px}
   <button id="t-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>Top</button>
   <button id="t-lobby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Lobby</button>
 </div></nav>
+
+<div class="sheet" id="me-sheet" hidden><div role="dialog" aria-label="Who you are and who you rate">
+  <h2 style="font-size:22px">Quick setup</h2>
+  <b style="font-size:15px">I'm a…</b>
+  <div class="seg three" id="ms-g"><button type="button" data-g="w">Woman</button><button type="button" data-g="m">Man</button><button type="button" data-g="">Skip</button></div>
+  <b style="font-size:15px">Show me…</b>
+  <div class="seg three" id="ms-s"><button type="button" data-s="w">Women</button><button type="button" data-s="m">Men</button><button type="button" data-s="all">Everyone</button></div>
+  <p class="muted" style="font-size:12px;margin:0">Matchups are always women vs women or men vs men. Change this anytime from the vote screen.</p>
+  <button class="btn" id="b-me-save">Save</button>
+</div></div>
 
 <div class="sheet" id="report" hidden><div role="dialog" aria-label="Report this set">
   <h2 style="font-size:22px">Report this set</h2>
@@ -325,8 +341,33 @@ async function route(session) {
   const { data, error } = await sb.from('profiles').select('*').eq('id', me).maybeSingle();
   if (error) { toast(errMsg(error)); show('signin'); return; }
   if (!data || !data.is_adult) { show('onboard'); return; }
+  prof = data;
   goVote();
+  let asked = false; try { asked = !!localStorage.getItem('swaipr-asked-g-' + me); } catch {}
+  if (data.gender == null && !asked) openMe();
 }
+let prof = null, obG = null;
+const SHOW_LABEL = { all: 'Everyone', w: 'Women', m: 'Men' };
+function segSet(box, attr, val) { box.querySelectorAll(`[${attr}]`).forEach(el => el.setAttribute('aria-pressed', el.getAttribute(attr) === val)); }
+let meG = '', meS = 'all';
+function openMe() {
+  meG = prof && prof.gender || ''; meS = prof && prof.show_me || 'all';
+  segSet($('#ms-g'), 'data-g', meG); segSet($('#ms-s'), 'data-s', meS);
+  $('#me-sheet').hidden = false;
+}
+$('#ms-g').querySelectorAll('[data-g]').forEach(el => el.onclick = () => { meG = el.dataset.g; segSet($('#ms-g'), 'data-g', meG); });
+$('#ms-s').querySelectorAll('[data-s]').forEach(el => el.onclick = () => { meS = el.dataset.s; segSet($('#ms-s'), 'data-s', meS); });
+$('#b-me-save').onclick = async () => {
+  const { error } = await sb.rpc('set_me', { p_gender: meG || null, p_show: meS });
+  if (error) return toast(errMsg(error));
+  try { localStorage.setItem('swaipr-asked-g-' + me, '1'); } catch {}
+  const changed = !prof || prof.show_me !== meS;
+  prof = Object.assign(prof || {}, { gender: meG || null, show_me: meS });
+  $('#me-sheet').hidden = true;
+  toast(`Showing ${SHOW_LABEL[meS].toLowerCase()}.`);
+  if (changed && view === 'vote') { saveChamp(null); M = null; goVote(); }
+};
+$('#ob-g').querySelectorAll('[data-g]').forEach(el => el.onclick = () => { obG = el.dataset.g; segSet($('#ob-g'), 'data-g', obG); });
 $('#b-start').addEventListener('click', async e => {
   e.target.disabled = true;
   const { error } = await sb.auth.signInAnonymously();
@@ -337,8 +378,13 @@ $('#f-onboard').addEventListener('submit', async e => {
   e.preventDefault();
   const name = $('#dname').value.trim();
   if (!name || !$('#adult').checked || !$('#mine').checked) return toast('Fill in your name and tick both boxes.');
+  if (obG === null) return toast('Pick Woman, Man or Skip.');
   const { error } = await sb.from('profiles').upsert({ id: me, display_name: name, is_adult: true });
   if (error) return toast(errMsg(error));
+  const r2 = await sb.rpc('set_me', { p_gender: obG || null, p_show: 'all' });
+  if (r2.error) return toast(errMsg(r2.error));
+  try { localStorage.setItem('swaipr-asked-g-' + me, '1'); } catch {}
+  prof = { gender: obG || null, show_me: 'all', is_adult: true };
   goPost();
 });
 
@@ -450,6 +496,7 @@ async function renderEmpty() {
   const hasSet = data && data.length;
   $('#vote-body').innerHTML = `<div class="view center" style="gap:12px">
     <h1 style="font-size:28px">You\u2019ve judged everyone in #${esc(curTag)}</h1>
+    ${prof && prof.show_me !== 'all' ? `<p class="muted" style="margin:0">Showing ${SHOW_LABEL[prof.show_me].toLowerCase()} only.</p>${showChip()}` : ''}
     <p class="muted">${hasSet ? 'Try another category, or invite more friends so new sets come in.' : 'Post your photos so you\u2019re in the game, and invite friends to vote.'}</p>
     <div class="cats" style="justify-content:center;margin:0">${catChips('data-vcat', curTag)}</div>
     ${hasSet ? '' : '<button class="btn" id="b-empty-post">Post your set</button>'}
@@ -480,10 +527,12 @@ function sideHTML(sd, i, big) {
     <button class="link" data-report="${i}">Report</button>`}
   </section>`;
 }
+function showChip() { return `<button class="showchip" data-showme>Showing: ${SHOW_LABEL[(prof && prof.show_me) || 'all']} \u25BE</button>`; }
+document.addEventListener('click', e => { if (e.target.closest('[data-showme]')) openMe(); });
 function renderVote() {
   const b = $('#vote-body');
   const head = `<div class="cats">${catChips('data-vcat', M.tag)}</div>
-    <h1 style="font-size:30px">Who has the better ${esc(M.tag)}?</h1>${streakChip() ? `<div style="margin-top:-6px">${streakChip()}</div>` : ''}`;
+    <h1 style="font-size:30px">Who has the better ${esc(M.tag)}?</h1><div style="margin-top:-6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${streakChip()}${showChip()}</div>`;
   if (M.focus !== null) {
     const i = M.focus, sd = M.sides[i], ph = sd.photos[sd.idx], on = ph && M.liked.has(ph.id);
     b.innerHTML = `${head}
@@ -745,7 +794,7 @@ $('#swap-file').addEventListener('change', async e => {
 });
 
 // ---------------- top ----------------
-let topTag = null, topMode = 'sets';
+let topTag = null, topMode = 'sets', topG = '';
 async function goTop() {
   show('top');
   if (!topTag) topTag = curTag;
@@ -753,12 +802,13 @@ async function goTop() {
   $('#top-sub').textContent = topMode === 'sets' ? 'Sets ranked by current win streak' : 'Single photos ranked by like rate';
   $('#top-cats').innerHTML = catChips('data-tcat', topTag);
   $('#top-cats').querySelectorAll('[data-tcat]').forEach(el => el.onclick = () => { topTag = el.dataset.tcat; goTop(); });
+  $('#top-g').querySelectorAll('[data-tg]').forEach(el => { el.setAttribute('aria-pressed', el.dataset.tg === topG); el.onclick = () => { topG = el.dataset.tg; goTop(); }; });
   $('#top-mode').querySelectorAll('[data-mode]').forEach(el => { el.setAttribute('aria-pressed', el.dataset.mode === topMode); el.onclick = () => { topMode = el.dataset.mode; goTop(); }; });
   const body = $('#top-body');
   body.innerHTML = '<p class="muted">Loading\u2026</p>';
   const badges = r => `${r.is_me ? '<span class="badge you">You</span>' : ''}${r.is_sample ? '<span class="badge">Sample</span>' : ''}`;
   if (topMode === 'sets') {
-    const { data, error } = await sb.rpc('leaderboard_tag', { p_tag: topTag });
+    const { data, error } = await sb.rpc('leaderboard_tag', { p_tag: topTag, p_gender: topG || null });
     if (error) { body.innerHTML = `<p class="muted">${esc(errMsg(error))}</p>`; return; }
     if (!data || !data.length) { body.innerHTML = `<p class="muted">No sets in #${esc(topTag)} yet. Be the first.</p>`; return; }
     body.innerHTML = data.map((r, n) => `<div class="top ${r.is_me ? 'me' : ''}">
@@ -768,7 +818,7 @@ async function goTop() {
         <span class="st" aria-label="${r.streak}-win streak">${r.streak}</span>
       </div>`).join('') + '<p class="muted" style="font-size:12px;margin:8px 0 0">Big number = current win streak. It resets when a set loses.</p>';
   } else {
-    const { data, error } = await sb.rpc('top_photos', { p_tag: topTag });
+    const { data, error } = await sb.rpc('top_photos', { p_tag: topTag, p_gender: topG || null });
     if (error) { body.innerHTML = `<p class="muted">${esc(errMsg(error))}</p>`; return; }
     if (!data || !data.length) { body.innerHTML = `<p class="muted">No photos in #${esc(topTag)} yet.</p>`; return; }
     body.innerHTML = data.map((r, n) => {
