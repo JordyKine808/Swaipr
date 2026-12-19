@@ -866,7 +866,7 @@ $('#files').addEventListener('change', async e => {
       cats[path] = new Set(); pool.push(path); added.push(path);
       renderPost();
     }
-    const def = CATS.filter(c => countIn(c) > 0);
+    const def = ['smile', 'vibe'].filter(c => countIn(c) > 0);
     (def.length ? def : ['smile']).forEach(c => { if (countIn(c) + added.length <= 10) added.forEach(p => cats[p].add(c)); });
     $('#post-status').textContent = '';
     openTagSheet(added, true);
