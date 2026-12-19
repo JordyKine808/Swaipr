@@ -97,6 +97,11 @@ nav.tabs svg{width:24px;height:24px}
 .sheet .opt{height:50px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left;padding:0 14px}
 .burst{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;pointer-events:none;animation:pop .7s ease-out forwards}
 @keyframes pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}60%{transform:scale(1);opacity:1}100%{transform:scale(1.1);opacity:0}}
+.tile,.tile img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.fire{position:absolute;left:50%;top:50%;font-size:110px;line-height:1;margin:-62px 0 0 -55px;pointer-events:none;animation:firepop 1.1s ease-out forwards;filter:drop-shadow(0 4px 12px #E8592A99)}
+@keyframes firepop{0%{transform:scale(.2) rotate(-12deg);opacity:0}20%{transform:scale(1.35) rotate(6deg);opacity:1}45%{transform:scale(1) rotate(0)}80%{opacity:1}100%{transform:scale(1.2) translateY(-30px);opacity:0}}
+.firedb{position:absolute;left:8px;bottom:8px;background:#E8592A;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 8px}
+.mini .fb{position:absolute;top:2px;right:2px;font-size:11px;background:#fff;border-radius:999px;padding:0 4px;line-height:16px}
 .top{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #ECEAF0}
 .top .rk{width:28px;font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:20px;text-align:center;flex:none}
 .top img{width:52px;height:68px;object-fit:cover;border-radius:12px;flex:none;background:var(--panel)}
@@ -354,6 +359,12 @@ async function loadDayStreak() {
   } catch { dayStreak = null; }
   return dayStreak;
 }
+const localDay = () => { const x = new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+async function loadFire() {
+  if (!M) return; const tag = M.tag;
+  const { data } = await sb.rpc('my_fire', { p_tag: tag, p_day: localDay() });
+  if (M && M.tag === tag) { M.fired = data || null; M.fireDay = localDay(); }
+}
 const FLAME = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 8 0 1.4 1 2.5 2.3 2.5 1.6 0 2.4-1.4 2.2-3.3C17.6 11 19 13.4 19 16a7 7 0 0 1-14 0c0-4.4 3.2-6.6 4.6-9.3C10.5 5 11.3 3.6 12 2z"/></svg>';
 function streakChip() {
   if (!dayStreak) return '';
@@ -426,7 +437,7 @@ async function goVote() {
     if (isChamp) A.kept = saved.kept || 0;
     M = { tag: A.set.tag, sides: [A, B], liked: new Set(), focus: null, champ: isChamp ? 0 : null, busy: false };
     await loadDayStreak();
-    await addLikes(M.sides);
+    await Promise.all([addLikes(M.sides), loadFire()]);
     renderVote();
   } catch (e) {
     body.innerHTML = `<div class="view center"><p class="muted">${esc(errMsg(e))}</p><button class="btn" id="b-retry">Try again</button></div>`;
@@ -455,7 +466,7 @@ function sideHTML(sd, i, big) {
   return `<section class="side ${sd.fresh && !big ? 'fresh' : ''} ${champ ? 'champ' : ''}">
     <div style="position:relative">
       <button class="tile ${big ? 'big' : ''}" data-tile="${i}" aria-label="${big ? 'Swipe to see more photos' : 'Open the ' + NAMES[i].toLowerCase() + ' set'}">
-        ${ph ? `<img src="${esc(url(ph.path))}" alt="">` : ''}<span class="n">${sd.idx + 1}/${sd.photos.length}</span>${ph && isNew(ph) && showNew(sd.photos) ? '<span class="newb">New</span>' : ''}
+        ${ph ? `<img src="${esc(url(ph.path))}" alt="">` : ''}<span class="n">${sd.idx + 1}/${sd.photos.length}</span>${ph && isNew(ph) && showNew(sd.photos) ? '<span class="newb">New</span>' : ''}${ph && M.fired === ph.id ? '<span class="firedb">\u{1F525} Your Fire</span>' : ''}
         ${champ && !big ? `<span class="crown">Your pick \u00b7 ${sd.kept} in a row</span>` : ''}</button>
       ${big ? `<button class="round overlay" style="left:8px" data-step="${i}" data-d="-1" aria-label="Previous photo">${ICON.prev}</button>
                <button class="round overlay" style="right:8px" data-step="${i}" data-d="1" aria-label="Next photo">${ICON.next}</button>` : ''}
@@ -482,12 +493,13 @@ function renderVote() {
       ${sideHTML(sd, i, true)}
       <div style="display:flex;gap:10px">
         <button class="btn ghost" style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px" data-like="${i}" aria-pressed="${on}">${ICON.heart(on).replace('<svg', '<svg width="22" height="22"')}${on ? 'Liked' : 'Like'}</button>
-        <button class="btn" style="flex:1;background:${COLORS[i]}" data-pick="${i}">${NAMES[i]} wins</button></div>`;
+        <button class="btn ghost" style="flex:1" data-fire="${i}" ${M.fired ? 'aria-disabled="true"' : ''}>\u{1F525} ${M.fired === (ph && ph.id) ? 'Fired' : M.fired ? 'Used today' : 'Fire'}</button></div>
+      <button class="btn" style="background:${COLORS[i]}" data-pick="${i}">${NAMES[i]} wins</button>`;
     $('#b-back').onclick = () => { M.focus = null; renderVote(); };
   } else {
     b.innerHTML = `${head}<div class="duo">${sideHTML(M.sides[0], 0)}${sideHTML(M.sides[1], 1)}</div>
       <div class="picks"><button class="btn l" data-pick="0">Left wins</button><button class="btn r" data-pick="1">Right wins</button></div>
-      <p class="muted" style="text-align:center;margin:0">Your pick stays and a new challenger comes in. Double-tap a photo to like it.</p>`;
+      <p class="muted" style="text-align:center;margin:0">Your pick stays and a new challenger comes in. Double-tap to like. Press and hold to give your one \u{1F525} Fire${M.fired ? ' (used today)' : ' today'}.</p>`;
     M.sides.forEach(s => { s.fresh = false; });
   }
   bindVote();
@@ -504,22 +516,47 @@ function doubleLike(i, el) {
   burst(el);
   if (!M.liked.has(ph.id)) like(i, true);
 }
+function fireBurst(el) {
+  const h = document.createElement('div'); h.className = 'fire'; h.textContent = '\u{1F525}';
+  el.appendChild(h); setTimeout(() => h.remove(), 1150);
+}
+async function fire(i, el) {
+  const ph = M.sides[i].photos[M.sides[i].idx]; if (!ph || M.busy) return;
+  if (M.fireDay !== localDay()) await loadFire();
+  if (M.fired) return toast(M.fired === ph.id ? 'You already gave this photo your \u{1F525} today.' : `You used your \u{1F525} in #${M.tag} today. You get a new one tomorrow.`);
+  if (navigator.vibrate) navigator.vibrate(30);
+  if (el) fireBurst(el);
+  M.fired = ph.id; M.liked.add(ph.id);
+  setTimeout(() => { if (M && !M.busy) renderVote(); }, 1100);
+  const { error } = await sb.rpc('give_fire', { p_photo: ph.id, p_day: localDay() });
+  if (error) { if (M) { M.fired = null; await loadFire(); renderVote(); } return toast(errMsg(error)); }
+  toast(`\u{1F525} Fire sent! You get a new one in #${M.tag} tomorrow.`);
+}
 function step(i, d) { const sd = M.sides[i]; const n = sd.photos.length; if (!n) return; sd.idx = (sd.idx + d + n) % n; renderVote(); }
 function bindVote() {
   const b = $('#vote-body');
   b.querySelectorAll('[data-vcat]').forEach(el => el.onclick = () => { if (el.dataset.vcat !== M.tag) setTag(el.dataset.vcat); });
   b.querySelectorAll('[data-step]').forEach(el => el.onclick = () => step(+el.dataset.step, +el.dataset.d));
   b.querySelectorAll('[data-like]').forEach(el => el.onclick = () => like(+el.dataset.like));
+  b.querySelectorAll('[data-fire]').forEach(el => el.onclick = () => fire(+el.dataset.fire, b.querySelector(`[data-tile="${el.dataset.fire}"]`)));
   b.querySelectorAll('[data-pick]').forEach(el => el.onclick = () => pick(+el.dataset.pick));
   b.querySelectorAll('[data-report]').forEach(el => el.onclick = () => openReport(M.sides[+el.dataset.report].set.id));
   b.querySelectorAll('[data-tile]').forEach(el => {
-    const i = +el.dataset.tile; let x0 = null, swiped = false;
-    el.addEventListener('pointerdown', e => { x0 = e.clientX; swiped = false; });
+    const i = +el.dataset.tile; let x0 = null, y0 = null, swiped = false, held = false, holdT = null;
+    el.addEventListener('contextmenu', e => e.preventDefault());
+    el.addEventListener('pointerdown', e => {
+      x0 = e.clientX; y0 = e.clientY; swiped = false; held = false; clearTimeout(holdT);
+      holdT = setTimeout(() => { held = true; x0 = null; fire(i, el); }, 550);
+    });
+    el.addEventListener('pointermove', e => { if (x0 !== null && Math.hypot(e.clientX - x0, e.clientY - y0) > 12) clearTimeout(holdT); });
+    el.addEventListener('pointercancel', () => { clearTimeout(holdT); x0 = null; });
     el.addEventListener('pointerup', e => {
+      clearTimeout(holdT);
       if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
       if (Math.abs(dx) > 35) { swiped = true; step(i, dx < 0 ? 1 : -1); }
     });
     el.addEventListener('click', () => {
+      if (held) { held = false; return; }
       if (swiped) { swiped = false; return; }
       const now = Date.now();
       if (now - lastTap.t < 320 && lastTap.i === i) {
@@ -605,8 +642,8 @@ async function loadLobby() {
           sb.from('photos').select('*').eq('set_id', st.id),
           sb.rpc('my_recent_duels', { p_set: st.id })
         ]);
-        const likes = (p.data || []).reduce((a, x) => a + x.likes, 0);
-        snap[st.id] = { likes, wins: st.wins, losses: st.losses };
+        const likes = (p.data || []).reduce((a, x) => a + x.likes, 0), fires = (p.data || []).reduce((a, x) => a + (x.fires || 0), 0);
+        snap[st.id] = { likes, fires, wins: st.wins, losses: st.losses };
         return { st, photos: orderPhotos(p.data || []), recent: r.data || [] };
       }));
       items.sort((a, b) => CATS.indexOf(a.st.tag) - CATS.indexOf(b.st.tag));
@@ -627,9 +664,10 @@ async function loadLobby() {
       try { localStorage.setItem(key, JSON.stringify(snap)); } catch {}
       let since = '';
       if (sinceBase) {
-        let dl = 0, dw = 0, dlo = 0;
-        for (const id in snap) { const b = sinceBase[id]; if (!b) continue; dl += Math.max(0, snap[id].likes - b.likes); dw += Math.max(0, snap[id].wins - b.wins); dlo += Math.max(0, snap[id].losses - b.losses); }
+        let dl = 0, dw = 0, dlo = 0, df = 0;
+        for (const id in snap) { const b = sinceBase[id]; if (!b) continue; dl += Math.max(0, snap[id].likes - b.likes); df += Math.max(0, snap[id].fires - (b.fires || 0)); dw += Math.max(0, snap[id].wins - b.wins); dlo += Math.max(0, snap[id].losses - b.losses); }
         const bits = [];
+        if (df) bits.push(`<b>${df}</b> \u{1F525} Fire${df === 1 ? '' : 's'}`);
         if (dl) bits.push(`<b>+${dl}</b> like${dl === 1 ? '' : 's'}`);
         if (dw) bits.push(`<b>${dw}</b> win${dw === 1 ? '' : 's'}`);
         if (dlo) bits.push(`<b>${dlo}</b> loss${dlo === 1 ? '' : 'es'}`);
@@ -659,7 +697,7 @@ function catCard({ st, photos, recent }) {
   const old = photos.filter(p => !isNew(p));
   const low = old.length ? Math.min(...old.map(p => p.likes)) : 0;
   const lowPh = played > 0 && old.some(p => p.likes > low) ? old.find(p => p.likes === low) : null;
-  const strip = photos.map((p, k) => `<button class="mini ${lowPh && p.id === lowPh.id ? 'low' : ''}" data-ph="${esc(p.id)}" data-pos="${k + 1}" data-count="${photos.length}" data-tag="${esc(st.tag)}" aria-label="Your number ${k + 1} photo in ${esc(st.tag)}, ${p.likes} likes. Tap to swap or remove"><img src="${esc(url(p.path))}" alt="" loading="lazy">${isNew(p) && showNew(photos) ? '<span class="newb">New</span>' : ''}<small>${p.views ? Math.min(100, Math.round(100 * p.likes / p.views)) + '%' : '\u2013'}</small></button>`).join('')
+  const strip = photos.map((p, k) => `<button class="mini ${lowPh && p.id === lowPh.id ? 'low' : ''}" data-ph="${esc(p.id)}" data-pos="${k + 1}" data-count="${photos.length}" data-tag="${esc(st.tag)}" aria-label="Your number ${k + 1} photo in ${esc(st.tag)}, ${p.likes} likes. Tap to swap or remove"><img src="${esc(url(p.path))}" alt="" loading="lazy">${isNew(p) && showNew(photos) ? '<span class="newb">New</span>' : ''}${p.fires ? `<span class="fb">\u{1F525}${p.fires > 1 ? p.fires : ''}</span>` : ''}<small>${p.views ? Math.min(100, Math.round(100 * p.likes / p.views)) + '%' : '\u2013'}</small></button>`).join('')
     + (photos.length < 10 ? `<button class="mini add" data-add="${esc(st.id)}" aria-label="Add a photo to ${esc(st.tag)}"><span>+</span><small>Add</small></button>` : '');
   const r = recent[0];
   const last = r ? `<i style="background:${r.won ? 'var(--good)' : 'var(--bad)'}"></i>Last: ${r.won ? 'beat' : 'lost to'} ${esc(r.opponent)} \u00b7 ${esc(ago(r.at))}` : 'No votes yet';
@@ -738,10 +776,10 @@ async function goTop() {
       return `<div class="top photo ${r.is_me ? 'me' : ''}">
         <span class="rk">${r.ranked ? n + 1 : '\u2013'}</span>
         <img src="${esc(url(r.path))}" alt="" loading="lazy">
-        <div class="who"><b>${esc(r.name)}${badges(r)}</b><span>${r.ranked ? `${r.likes} like${r.likes === 1 ? '' : 's'} from ${r.views} views` : `Needs 3 views to rank (${r.views} so far)`}</span></div>
+        <div class="who"><b>${esc(r.name)}${badges(r)}</b><span>${r.ranked ? `${r.likes} like${r.likes === 1 ? '' : 's'} from ${r.views} views${r.fires ? ` \u00b7 \u{1F525} ${r.fires}` : ''}` : `Needs 3 views to rank (${r.views} so far)`}</span></div>
         <span class="st" aria-label="${rate} percent liked">${r.ranked ? rate + '%' : ''}</span>
       </div>`;
-    }).join('') + '<p class="muted" style="font-size:12px;margin:8px 0 0">Like rate = the share of people who saw the photo and liked it. A photo needs 3 views to rank.</p>';
+    }).join('') + '<p class="muted" style="font-size:12px;margin:8px 0 0">Like rate = the share of people who saw the photo and liked it. A photo needs 3 views to rank. Each \u{1F525} Fire gives a boost.</p>';
   }
 }
 $('#b-top-refresh').onclick = goTop;
