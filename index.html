@@ -112,6 +112,8 @@ nav.tabs svg{width:24px;height:24px}
 @keyframes slidein{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 .side.champ .tile{box-shadow:0 0 0 3px var(--good)}
 .crown{position:absolute;left:8px;bottom:8px;right:8px;background:var(--good);color:#fff;font-size:12px;font-weight:700;padding:5px 8px;border-radius:999px;text-align:center}
+.newb{position:absolute;top:8px;left:8px;background:var(--like);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+.ph{position:relative}.ph .newb{top:4px;left:4px;font-size:10px;padding:2px 6px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -251,6 +253,13 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
 }
 const errMsg = e => (e && (e.message || e.error_description)) || 'Something went wrong. Try again.';
+const DAY = 864e5;
+const isNew = p => p.added_at && Date.now() - Date.parse(p.added_at) < DAY;
+// New photos (last 24h) first, newest first; then most liked.
+function orderPhotos(ps) {
+  return ps.slice().sort((a, b) => (isNew(b) - isNew(a)) || (isNew(a) && isNew(b) ? Date.parse(b.added_at) - Date.parse(a.added_at) : 0) || (b.likes - a.likes) || (a.position - b.position));
+}
+const showNew = ps => ps.some(p => !isNew(p));
 const url = path => /^samples\/[\w-]+\.svg$/.test(path) ? path : sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
 
 // ---------------- auth ----------------
@@ -289,11 +298,11 @@ function readChamp() { try { return JSON.parse(sessionStorage.getItem(champKey()
 async function loadSide(id) {
   const [s, p] = await Promise.all([
     sb.from('sets').select('*').eq('id', id).maybeSingle(),
-    sb.from('photos').select('*').eq('set_id', id).order('likes', { ascending: false }).order('position')
+    sb.from('photos').select('*').eq('set_id', id)
   ]);
   if (s.error || p.error) throw (s.error || p.error);
   if (!s.data || s.data.status !== 'active') return null;
-  const photos = p.data || [];
+  const photos = orderPhotos(p.data || []);
   photos.forEach(ph => { const im = new Image(); im.src = url(ph.path); });
   return { set: s.data, photos, idx: 0, kept: 0, fresh: true };
 }
@@ -359,7 +368,7 @@ function sideHTML(sd, i, big) {
   return `<section class="side ${sd.fresh && !big ? 'fresh' : ''} ${champ ? 'champ' : ''}">
     <div style="position:relative">
       <button class="tile ${big ? 'big' : ''}" data-tile="${i}" aria-label="${big ? 'Swipe to see more photos' : 'Open the ' + NAMES[i].toLowerCase() + ' set'}">
-        ${ph ? `<img src="${esc(url(ph.path))}" alt="">` : ''}<span class="n">${sd.idx + 1}/${sd.photos.length}</span>
+        ${ph ? `<img src="${esc(url(ph.path))}" alt="">` : ''}<span class="n">${sd.idx + 1}/${sd.photos.length}</span>${ph && isNew(ph) && showNew(sd.photos) ? '<span class="newb">New</span>' : ''}
         ${champ && !big ? `<span class="crown">Your pick \u00b7 ${sd.kept} in a row</span>` : ''}</button>
       ${big ? `<button class="round overlay" style="left:8px" data-step="${i}" data-d="-1" aria-label="Previous photo">${ICON.prev}</button>
                <button class="round overlay" style="right:8px" data-step="${i}" data-d="1" aria-label="Next photo">${ICON.next}</button>` : ''}
@@ -502,12 +511,12 @@ async function loadLobby() {
       const snap = {};
       const parts = await Promise.all(sets.map(async st => {
         const [p, r] = await Promise.all([
-          sb.from('photos').select('*').eq('set_id', st.id).order('likes', { ascending: false }).order('position'),
+          sb.from('photos').select('*').eq('set_id', st.id),
           sb.rpc('my_recent_duels', { p_set: st.id })
         ]);
         const likes = (p.data || []).reduce((a, x) => a + x.likes, 0);
         snap[st.id] = { likes, wins: st.wins, losses: st.losses };
-        return setHTML(st, p.data || [], r.data || []);
+        return setHTML(st, orderPhotos(p.data || []), r.data || []);
       }));
       const key = 'swaipr-seen-' + me;
       if (sinceBase === undefined) { try { sinceBase = JSON.parse(localStorage.getItem(key) || 'null'); } catch { sinceBase = null; } }
@@ -542,9 +551,10 @@ function ago(t) {
 function setHTML(st, photos, recent) {
   const played = st.wins + st.losses;
   const status = st.streak > 0 ? `Winning \u00b7 ${st.streak} in a row` : (played ? 'Up against new challengers' : 'Waiting for first votes');
-  const low = photos.length ? Math.min(...photos.map(p => p.likes)) : 0;
-  const lowPh = played > 0 && photos.some(p => p.likes > low) ? photos.find(p => p.likes === low) : null;
-  const grid = photos.map((p, k) => `<button class="ph ${lowPh && p.id === lowPh.id ? 'low' : ''}" data-ph="${esc(p.id)}" data-pos="${k + 1}" data-count="${photos.length}" aria-label="Your number ${k + 1} photo, ${p.likes} likes. Tap to swap or remove"><img src="${esc(url(p.path))}" alt=""><b>${p.likes}</b></button>`).join('')
+  const old = photos.filter(p => !isNew(p));
+  const low = old.length ? Math.min(...old.map(p => p.likes)) : 0;
+  const lowPh = played > 0 && old.some(p => p.likes > low) ? old.find(p => p.likes === low) : null;
+  const grid = photos.map((p, k) => `<button class="ph ${lowPh && p.id === lowPh.id ? 'low' : ''}" data-ph="${esc(p.id)}" data-pos="${k + 1}" data-count="${photos.length}" aria-label="Your number ${k + 1} photo, ${p.likes} likes. Tap to swap or remove"><img src="${esc(url(p.path))}" alt="">${isNew(p) && showNew(photos) ? '<span class="newb">New</span>' : ''}<b>${p.likes}</b></button>`).join('')
     + (photos.length < 10 ? `<button class="ph add" data-add="${esc(st.id)}" aria-label="Add a photo"><span>+</span><b>Add</b></button>` : '');
   const rec = recent.length ? recent.map(r => `<div class="rec"><i style="background:${r.won ? 'var(--good)' : 'var(--bad)'}">${r.won ? 'W' : 'L'}</i>
       <span>${r.won ? 'Beat' : 'Lost to'} ${esc(r.opponent)}</span>
@@ -557,7 +567,7 @@ function setHTML(st, photos, recent) {
     </div>
     <div class="card" style="background:#fff;border:1px solid #ECEAF0">
       <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:17px;font-family:Inter,sans-serif;font-weight:700">Likes per photo</h2><span class="muted" style="font-size:12px">${played} head-to-head${played === 1 ? '' : 's'}</span></div>
-      <p class="muted" style="margin:-4px 0 0;font-size:13px">Most liked first. Voters see them in this order. Tap one to swap or remove it.</p>
+      <p class="muted" style="margin:-4px 0 0;font-size:13px">New photos show first for 24 hours, then most liked. Voters see them in this order. Tap one to swap or remove it.</p>
       <div class="grid5">${grid}</div>
       ${lowPh ? `<div class="tip"><span>Your bottom photo gets the fewest likes. Swapping it could help your streak.</span><button data-swap="${esc(lowPh.id)}">Swap</button></div>` : ''}
     </div>
