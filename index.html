@@ -689,7 +689,7 @@ async function pick(i) {
     const { data: nid, error: e2 } = await sb.rpc('next_challenger', { p_champ: win.set.id });
     if (e2) throw e2;
     if (!nid) {
-      toast('Your pick beat everyone you can judge. Fresh matchup!');
+      toast(`\u{1F3C6} Your pick beat everyone in #${M.tag}. Starting a new round.`);
       saveChamp(null); M = null; return goVote();
     }
     const nb = await loadSide(nid);
