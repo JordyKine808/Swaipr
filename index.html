@@ -78,7 +78,7 @@ nav.tabs svg{width:24px;height:24px}
 .more{position:absolute;top:16px;right:6px;width:34px;height:30px;border:0;background:none;color:#fff;font-size:20px;font-weight:800;line-height:1;z-index:2;text-shadow:0 1px 4px #0008;padding:0}
 .tags{position:absolute;top:20px;left:8px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;z-index:2}
 .tags span{position:static}
-.duo .tile{aspect-ratio:auto;height:max(300px,calc(100dvh - 330px - env(safe-area-inset-bottom)))}
+.duo .tile{aspect-ratio:auto;height:max(320px,calc(100dvh - 285px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
 .coach{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:40;padding:20px}
 .coach>div{background:#fff;border-radius:24px;padding:22px 20px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:12px;font-size:15px}
 .brand{display:flex;align-items:center;gap:8px;font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:20px;letter-spacing:-.3px}
@@ -189,6 +189,22 @@ nav.tabs svg{width:24px;height:24px}
 .clast{font-size:13px;color:var(--soft);display:flex;align-items:center;gap:6px}
 .clast i{width:8px;height:8px;border-radius:50%;flex:none}
 
+/* ===== fullscreen viewer ===== */
+.tile.big{position:fixed;inset:0;z-index:50;border-radius:0;height:100dvh;aspect-ratio:auto;background:#000;box-shadow:none!important;animation:vin .18s ease-out}
+@keyframes vin{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.tile.big img{object-fit:contain}
+.tile.big .shade.top{height:18%}
+.tile.big .bars{top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px}
+.tile.big .more{top:calc(env(safe-area-inset-top) + 22px);right:10px}
+.tile.big .tags{top:calc(env(safe-area-inset-top) + 70px);left:14px}
+.tile.big .info{left:16px;bottom:calc(env(safe-area-inset-bottom) + 96px)}
+.tile.big .info b{font-size:18px}
+.tile.big .acts{right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);gap:10px}
+.tile.big .act{width:48px;height:48px}
+.vclose{position:absolute;top:calc(env(safe-area-inset-top) + 20px);left:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;font-size:18px;z-index:3}
+.vswap{position:absolute;top:calc(env(safe-area-inset-top) + 24px);left:50%;transform:translateX(-50%);height:34px;padding:0 14px;border-radius:999px;border:1px solid #ffffff33;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font-size:13px;font-weight:600;z-index:3;white-space:nowrap}
+.vpick{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 22px);height:58px;border-radius:999px;z-index:3;font-size:18px}
+.vpick:active{transform:scale(.97)}
 /* ===== dark theme ===== */
 :root{--ink:#F5F5F7;--soft:#8E8E98;--line:#2A2A31;--bg:#000;--panel:#141418;--left:#6E93FF;--right:#FF7A45;--like:#FF3B5C;--good:#34D399;--bad:#FF8A65}
 html,body{background:#000;color:#F5F5F7}
@@ -498,6 +514,11 @@ async function loadFire() {
   if (M && M.tag === tag) { M.fired = data || null; M.fireDay = localDay(); }
 }
 const FLAME = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 8 0 1.4 1 2.5 2.3 2.5 1.6 0 2.4-1.4 2.2-3.3C17.6 11 19 13.4 19 16a7 7 0 0 1-14 0c0-4.4 3.2-6.6 4.6-9.3C10.5 5 11.3 3.6 12 2z"/></svg>';
+function streakMini() {
+  if (!dayStreak || !dayStreak.days) return '';
+  const { days, today } = dayStreak;
+  return `<span class="dstreak ${today ? '' : 'warn'}" title="${days}-day voting streak${today ? '' : '. Vote today to keep it'}" aria-label="${days}-day voting streak">${FLAME}${days}</span>`;
+}
 function streakChip() {
   if (!dayStreak) return '';
   const { days, today } = dayStreak;
@@ -612,6 +633,9 @@ function sideHTML(sd, i, big) {
       <div class="bars" aria-hidden="true">${bars}</div>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
       <button class="more" data-more="${i}" aria-label="More options">\u22EF</button>
+      ${big ? `<button class="vclose" data-close aria-label="Close">\u2715</button>
+        <button class="vswap" data-swap="${1 - i}">See the other one \u21C4</button>
+        <button class="btn vpick" data-pick="${i}">Pick this one</button>` : ''}
       <div class="info"><b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'New challenger'}</b>${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
       <div class="acts">
         <button class="act ${on ? 'on' : ''}" data-like="${i}" aria-pressed="${on}" aria-label="Like this photo">${HEART_W(on)}</button>
@@ -622,32 +646,21 @@ function sideHTML(sd, i, big) {
 }
 function coachSeen() { try { return !!localStorage.getItem('swaipr-coach'); } catch { return true; } }
 document.addEventListener('click', e => { if (e.target.id === 'b-coach') { try { localStorage.setItem('swaipr-coach', '1'); } catch {} const c = document.querySelector('.coach'); if (c) c.remove(); } });
-function showChip() { return `<button class="showchip" data-showme>Showing: ${SHOW_LABEL[(prof && prof.show_me) || 'all']} \u25BE</button>`; }
+function showChip() { return `<button class="showchip" data-showme aria-label="Change who you rate">${SHOW_LABEL[(prof && prof.show_me) || 'all']} \u25BE</button>`; }
 document.addEventListener('click', e => { if (e.target.closest('[data-showme]')) openMe(); });
 function renderVote() {
   const b = $('#vote-body');
-  const head = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="brand"><img src="icon.svg" alt="">Swaipr</div>${showChip()}</div>
-    <div class="cats">${catChips('data-vcat', M.tag)}</div>
-    ${streakChip() ? `<div>${streakChip()}</div>` : ''}`;
+  const head = `<div style="display:flex;align-items:center;gap:8px"><div class="brand" style="flex:1"><img src="icon.svg" alt="">Swaipr</div>${streakMini()}${showChip()}</div>
+    <div class="cats">${catChips('data-vcat', M.tag)}</div>`;
   if (M.focus !== null) {
-    const i = M.focus, sd = M.sides[i], ph = sd.photos[sd.idx], on = ph && M.liked.has(ph.id);
-    b.innerHTML = `${head}
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <button class="link" style="text-decoration:none;font-weight:600;color:var(--ink);padding:10px 0" id="b-back">\u2039 Back to matchup</button>
-        <span class="muted">${NAMES[i]} \u00b7 ${esc(subFor(sd))}</span></div>
-      ${sideHTML(sd, i, true)}
-      <div style="display:flex;gap:10px">
-        <button class="btn ghost" style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px" data-like="${i}" aria-pressed="${on}">${ICON.heart(on).replace('<svg', '<svg width="22" height="22"')}${on ? 'Liked' : 'Like'}</button>
-        <button class="btn ghost" style="flex:1" data-fire="${i}" ${M.fired ? 'aria-disabled="true"' : ''}>\u{1F525} ${M.fired === (ph && ph.id) ? 'Fired' : M.fired ? 'Used today' : 'Fire'}</button></div>
-      <button class="btn" data-pick="${i}">Pick this one</button>`;
-    $('#b-back').onclick = () => { M.focus = null; renderVote(); };
+    b.innerHTML = sideHTML(M.sides[M.focus], M.focus, true);
   } else {
     b.innerHTML = `${head}<div class="duo">${sideHTML(M.sides[0], 0)}${sideHTML(M.sides[1], 1)}</div>
       <div class="picks"><button class="btn l" data-pick="0" aria-label="Pick left">${CHEV_L}Pick</button><button class="btn r" data-pick="1" aria-label="Pick right">Pick${CHEV_R}</button></div>
       ${coachSeen() ? '' : `<div class="coach" role="dialog" aria-label="How to play"><div>
         <b style="font-size:18px">How to play</b>
         <span>Tap the left or right edge of a photo to flip through</span>
-        <span>Double-tap the middle to like</span>
+        <span>Tap the middle to see it full screen. Double-tap to like</span>
         <span>Press and hold to give your 1 Fire a day</span>
         <span>Your pick stays. A new challenger comes in.</span>
         <button class="btn" id="b-coach">Got it</button></div></div>`}`;
@@ -691,6 +704,8 @@ function bindVote() {
   b.querySelectorAll('[data-like]').forEach(el => el.onclick = e => { e.stopPropagation(); like(+el.dataset.like); });
   b.querySelectorAll('[data-fire]').forEach(el => el.onclick = e => (e.stopPropagation(), fire(+el.dataset.fire, b.querySelector(`[data-tile="${el.dataset.fire}"]`))));
   b.querySelectorAll('[data-pick]').forEach(el => el.onclick = () => pick(+el.dataset.pick));
+  b.querySelectorAll('[data-close]').forEach(el => el.onclick = e => { e.stopPropagation(); M.focus = null; renderVote(); });
+  b.querySelectorAll('[data-swap]').forEach(el => el.onclick = e => { e.stopPropagation(); M.focus = +el.dataset.swap; renderVote(); });
   b.querySelectorAll('[data-more]').forEach(el => el.onclick = e => { e.stopPropagation(); openOpts(+el.dataset.more); });
   b.querySelectorAll('[data-tile]').forEach(el => {
     const i = +el.dataset.tile; let x0 = null, y0 = null, swiped = false, held = false, holdT = null;
@@ -720,7 +735,7 @@ function bindVote() {
         doubleLike(i, el); return;
       }
       lastTap = { t: now, i };
-      tapTimer = setTimeout(() => { if (M && !M.busy) step(i, 1); }, 300);
+      tapTimer = setTimeout(() => { if (!M || M.busy) return; if (M.focus === null) { M.focus = i; renderVote(); } else step(i, 1); }, 280);
     });
   });
 }
