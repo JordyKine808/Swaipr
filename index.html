@@ -205,6 +205,21 @@ nav.tabs svg{width:24px;height:24px}
 .vswap{position:absolute;top:calc(env(safe-area-inset-top) + 24px);left:50%;transform:translateX(-50%);height:34px;padding:0 14px;border-radius:999px;border:1px solid #ffffff33;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font-size:13px;font-weight:600;z-index:3;white-space:nowrap}
 .vpick{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 22px);height:58px;border-radius:999px;z-index:3;font-size:18px}
 .vpick:active{transform:scale(.97)}
+/* ===== profile + reveal ===== */
+.reveal{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 112px);z-index:25;display:flex;align-items:center;gap:10px;background:rgba(28,28,34,.94);border:1px solid #ffffff1f;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#fff;border-radius:999px;padding:6px 6px 6px 16px;font-size:14px;white-space:nowrap;max-width:94vw;animation:revin .25s ease-out}
+.reveal span{overflow:hidden;text-overflow:ellipsis}
+.reveal button{height:34px;padding:0 14px;border:0;border-radius:999px;background:#fff;color:#000;font-weight:700;font-size:13px;flex:none}
+@keyframes revin{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+.ptop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ptop h2{font-size:26px}
+.pcat{border-top:1px solid #1E1E24;padding:12px 0;display:flex;flex-direction:column;gap:8px}
+.pcat .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pcat .rank{font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:22px}
+.pcat .rank small{font-size:13px;color:var(--soft);font-weight:500;margin-left:4px}
+.pcat .tagp{background:#fff;color:#000;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px}
+.pstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pstrip img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;display:block;background:#141418}
+.top[role=button]{cursor:pointer}
 /* ===== dark theme ===== */
 :root{--ink:#F5F5F7;--soft:#8E8E98;--line:#2A2A31;--bg:#000;--panel:#141418;--left:#6E93FF;--right:#FF7A45;--like:#FF3B5C;--good:#34D399;--bad:#FF8A65}
 html,body{background:#000;color:#F5F5F7}
@@ -350,6 +365,8 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
   <p class="muted" style="font-size:12px;margin:0">Matchups are always women vs women or men vs men. Change this anytime from the vote screen.</p>
   <button class="btn" id="b-me-save">Save</button>
 </div></div>
+
+<div class="sheet" id="prof-sheet" hidden><div role="dialog" aria-label="Profile" id="prof-body" style="max-height:85dvh;overflow-y:auto"></div></div>
 
 <div class="sheet" id="opt-sheet" hidden><div role="dialog" aria-label="Photo options">
   <button class="opt" id="b-opt-big">View bigger</button>
@@ -761,6 +778,7 @@ async function pick(i) {
     win.kept = (M.champ === i ? win.kept : 0) + 1;
     M.champ = i; M.focus = null;
     saveChamp(win.set.id, win.kept);
+    reveal(win.set.id, win.set.streak);
     const { data: nid, error: e2 } = await sb.rpc('next_challenger', { p_champ: win.set.id });
     if (e2) throw e2;
     if (!nid) {
@@ -777,6 +795,38 @@ async function pick(i) {
 }
 function b_disable() { $('#vote-body').querySelectorAll('[data-pick]').forEach(el => { el.disabled = true; }); }
 async function pick_refresh() { saveChamp(null); M = null; goVote(); }
+
+// ---------------- profiles ----------------
+async function openProfile(args) {
+  const box = $('#prof-body');
+  box.innerHTML = '<p class="muted">Loading\u2026</p>'; $('#prof-sheet').hidden = false;
+  const { data, error } = await sb.rpc('profile_card', args);
+  if (error || !data) { box.innerHTML = `<p class="muted">${esc(error ? errMsg(error) : 'This person is no longer here.')}</p><button class="btn ghost" data-pclose>Close</button>`; return; }
+  const cats = data.cats || [];
+  box.innerHTML = `<div class="ptop"><h2>${esc(data.name)}</h2>${data.is_me ? '<span class="badge you">You</span>' : data.is_sample ? '<span class="badge">Sample</span>' : ''}</div>
+    <p class="muted" style="margin:-4px 0 4px">${cats.length ? `In ${cats.length} categor${cats.length === 1 ? 'y' : 'ies'}` : 'Not in any categories right now'}</p>
+    ${cats.map(c => `<div class="pcat">
+      <div class="row"><span class="tagp">#${esc(c.tag)}</span><span class="rank">#${c.rank}<small>of ${c.total}</small></span></div>
+      <div class="row muted" style="font-size:13px"><span>${c.streak > 0 ? `${c.streak} win${c.streak === 1 ? '' : 's'} in a row` : 'No current streak'}</span><span>${c.wins}\u2013${c.losses} \u00b7 best run ${c.best_run}</span></div>
+      ${c.photos && c.photos.length ? `<div class="pstrip">${c.photos.map(pth => `<img src="${esc(url(pth))}" alt="" loading="lazy">`).join('')}</div>` : ''}
+    </div>`).join('')}
+    <button class="btn ghost" data-pclose>Close</button>`;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-pclose]') || e.target.id === 'prof-sheet') { $('#prof-sheet').hidden = true; return; }
+  const r = e.target.closest('[data-prof-set],[data-prof-photo]');
+  if (r) openProfile(r.dataset.profSet ? { p_set: r.dataset.profSet } : { p_photo: r.dataset.profPhoto });
+});
+let revealT = null;
+async function reveal(setId, streak) {
+  const { data } = await sb.rpc('profile_card', { p_set: setId });
+  if (!data || view !== 'vote') return;
+  document.querySelectorAll('.reveal').forEach(x => x.remove());
+  const el = document.createElement('div'); el.className = 'reveal';
+  el.innerHTML = `<span>You picked <b>${esc(data.name)}</b>${streak > 1 ? ` \u00b7 ${streak} in a row` : ''}</span><button data-prof-set="${setId}">View</button>`;
+  document.body.appendChild(el);
+  clearTimeout(revealT); revealT = setTimeout(() => el.remove(), 4000);
+}
 
 // ---------------- photo options ----------------
 let optSide = null;
@@ -940,7 +990,7 @@ async function goTop() {
     const { data, error } = await sb.rpc('leaderboard_tag', { p_tag: topTag, p_gender: topG || null });
     if (error) { body.innerHTML = `<p class="muted">${esc(errMsg(error))}</p>`; return; }
     if (!data || !data.length) { body.innerHTML = `<p class="muted">No sets in #${esc(topTag)} yet. Be the first.</p>`; return; }
-    body.innerHTML = data.map((r, n) => `<div class="top ${r.is_me ? 'me' : ''}">
+    body.innerHTML = data.map((r, n) => `<div class="top ${r.is_me ? 'me' : ''}" role="button" tabindex="0" data-prof-set="${r.set_id}">
         <span class="rk">${n + 1}</span>
         ${r.photo ? `<img src="${esc(url(r.photo))}" alt="" loading="lazy">` : '<img alt="">'}
         <div class="who"><b>${esc(r.name)}${badges(r)}</b><span>Best run ${r.best_run} \u00b7 ${r.wins}\u2013${r.losses}</span></div>
@@ -952,7 +1002,7 @@ async function goTop() {
     if (!data || !data.length) { body.innerHTML = `<p class="muted">No photos in #${esc(topTag)} yet.</p>`; return; }
     body.innerHTML = data.map((r, n) => {
       const rate = r.views ? Math.min(100, Math.round(100 * r.likes / r.views)) : 0;
-      return `<div class="top photo ${r.is_me ? 'me' : ''}">
+      return `<div class="top photo ${r.is_me ? 'me' : ''}" role="button" tabindex="0" data-prof-photo="${r.photo_id}">
         <span class="rk">${r.ranked ? n + 1 : '\u2013'}</span>
         <img src="${esc(url(r.path))}" alt="" loading="lazy">
         <div class="who"><b>${esc(r.name)}${badges(r)}</b><span>${r.ranked ? `${r.likes} like${r.likes === 1 ? '' : 's'} from ${r.views} views${r.fires ? ` \u00b7 \u{1F525} ${r.fires}` : ''}` : `Needs 3 views to rank (${r.views} so far)`}</span></div>
