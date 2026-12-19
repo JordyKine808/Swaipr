@@ -318,8 +318,8 @@ const SUPABASE_URL = 'https://aoqiplbfznophixchxlq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_mzS4tsh2hdS-LPBxUtUxSg_hAc-cESa';
 // ==============================================================================
 
-const CATS = ['smile', 'nails', 'style', 'hair', 'vibe'];
-let curTag = (() => { try { const t = localStorage.getItem('swaipr-tag'); return CATS.includes(t) ? t : 'smile'; } catch { return 'smile'; } })();
+const CATS = ['nails', 'style', 'hair', 'vibe', 'smile'];
+let curTag = (() => { try { const t = localStorage.getItem('swaipr-tag2'); return CATS.includes(t) ? t : 'nails'; } catch { return 'nails'; } })();
 const COOLDOWN_MIN = 1;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -460,7 +460,7 @@ function trackViews() {
   ids.forEach(id => seenViews.add(id));
   sb.rpc('record_views', { p_photos: ids }).then(() => {}, () => {});
 }
-function setTag(t) { curTag = t; try { localStorage.setItem('swaipr-tag', t); } catch {} M = null; goVote(); }
+function setTag(t) { curTag = t; try { localStorage.setItem('swaipr-tag2', t); } catch {} M = null; goVote(); }
 const catChips = (attr, active) => CATS.map(c => `<button type="button" ${attr}="${c}" aria-pressed="${c === active}">#${c}</button>`).join('');
 function saveChamp(id, kept) { try { id ? sessionStorage.setItem(champKey(), JSON.stringify({ id, kept })) : sessionStorage.removeItem(champKey()); } catch {} }
 function readChamp() { try { return JSON.parse(sessionStorage.getItem(champKey()) || 'null'); } catch { return null; } }
