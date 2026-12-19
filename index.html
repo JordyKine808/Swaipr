@@ -358,7 +358,8 @@ function orderPhotos(ps) {
   return ps.slice().sort((a, b) => (isNew(b) - isNew(a)) || (isNew(a) && isNew(b) ? Date.parse(b.added_at) - Date.parse(a.added_at) : 0) || (b.likes - a.likes) || (a.position - b.position));
 }
 const showNew = ps => ps.some(p => !isNew(p));
-const url = path => /^samples\/[\w-]+\.(svg|jpg)$/.test(path) || /^https:\/\/images\.unsplash\.com\/photo-[\w-]+\?[\w=&]+$/.test(path) ? path : sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
+const sharp = u => u.replace('w=1080&q=75', 'w=1600&q=85');
+const url = path => /^samples\/[\w-]+\.(svg|jpg)$/.test(path) || /^https:\/\/images\.unsplash\.com\/photo-[\w-]+\?[\w=&]+$/.test(path) ? sharp(path) : sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
 
 // ---------------- auth ----------------
 async function route(session) {
@@ -585,8 +586,8 @@ function renderVote() {
       <div class="picks"><button class="btn l" data-pick="0">Left wins</button><button class="btn r" data-pick="1">Right wins</button></div>
       ${coachSeen() ? '' : `<div class="coach" role="dialog" aria-label="How to play"><div>
         <b style="font-size:18px">How to play</b>
-        <span>\u{1F449} Tap the sides of a photo to flip through</span>
-        <span>\u2764\uFE0F Double-tap to like</span>
+        <span>\u{1F449} Tap the left or right edge of a photo to flip through</span>
+        <span>\u2764\uFE0F Double-tap the middle to like</span>
         <span>\u{1F525} Press and hold to give your 1 Fire a day</span>
         <span>\u{1F3C6} Your pick stays. A new challenger comes in.</span>
         <button class="btn" id="b-coach">Got it</button></div></div>`}`;
@@ -649,15 +650,17 @@ function bindVote() {
     el.addEventListener('click', e => {
       if (e.target.closest('button')) return;
       if (held) { held = false; return; }
-      const r = el.getBoundingClientRect(), back = e.clientX - r.left < r.width / 3;
+      const r = el.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width;
       if (swiped) { swiped = false; return; }
+      // Edges flip right away (fast tapping never likes). Double-tap in the middle likes.
+      if (fx < 0.3 || fx > 0.7) { clearTimeout(tapTimer); lastTap = { t: 0, i: -1 }; if (!M.busy) step(i, fx < 0.3 ? -1 : 1); return; }
       const now = Date.now();
       if (now - lastTap.t < 320 && lastTap.i === i) {
         clearTimeout(tapTimer); lastTap = { t: 0, i: -1 };
         doubleLike(i, el); return;
       }
       lastTap = { t: now, i };
-      tapTimer = setTimeout(() => { if (M && !M.busy) step(i, back ? -1 : 1); }, 300);
+      tapTimer = setTimeout(() => { if (M && !M.busy) step(i, 1); }, 300);
     });
   });
 }
@@ -999,10 +1002,10 @@ async function shrink(file) {
   let src;
   try { src = await createImageBitmap(file); }
   catch { src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); }
-  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, k = Math.min(1, 1080 / Math.max(w, h));
+  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, k = Math.min(1, 2048 / Math.max(w, h));
   const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
   c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
-  return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Could not read that photo.')), 'image/jpeg', 0.8));
+  return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Could not read that photo.')), 'image/jpeg', 0.88));
 }
 async function uploadOne(file) {
   const blob = await shrink(file);
