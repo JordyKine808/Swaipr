@@ -131,6 +131,30 @@ nav.tabs svg{width:24px;height:24px}
 .pick button[aria-pressed=true]::after{content:'\2713';position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:var(--good);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px}
 .ph small{font-size:11px;color:var(--soft);margin-top:-3px}
 .top.photo img{width:64px;height:84px}
+.pick button .tl{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 6px;background:linear-gradient(transparent,#000a);color:#fff;font-size:11px;font-weight:700;text-align:left;line-height:1.3}
+.pick button.none img{opacity:.5}
+.pick button img{opacity:1}
+.pick button::after{display:none}
+.ccount{display:flex;flex-wrap:wrap;gap:6px}
+.ccount span{font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;background:#EAF7EF;color:#14532D}
+.ccount span.zero{background:var(--panel);color:var(--soft);font-weight:600}
+.ccount span.warn{background:#FFF1EA;color:#9A3412}
+.tagopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tagopts button{height:52px;border-radius:14px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:16px}
+.tagopts button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.catcard{background:#fff;border:1px solid #ECEAF0;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cs{font-size:13px;color:var(--soft);text-align:right}.cs b{font-family:'Space Grotesk',Inter,sans-serif;font-size:20px;color:var(--ink);margin-right:2px}
+.strip{display:flex;gap:6px;overflow-x:auto;margin:0 -14px;padding:0 14px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
+.mini{flex:none;width:56px;border:0;padding:0;background:none;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;color:inherit;cursor:pointer}
+.mini img{width:56px;height:74px;object-fit:cover;border-radius:10px;display:block}
+.mini.low img{outline:2px solid var(--right);outline-offset:-2px}
+.mini small{font-size:11px;color:var(--soft);font-weight:600}
+.mini.low small{color:var(--right)}
+.mini .newb{top:3px;left:3px;font-size:9px;padding:1px 5px}
+.mini.add span{width:56px;height:74px;border:2px dashed var(--line);border-radius:10px;display:grid;place-items:center;font-size:20px;color:var(--soft)}
+.clast{font-size:13px;color:var(--soft);display:flex;align-items:center;gap:6px}
+.clast i{width:8px;height:8px;border-radius:50%;flex:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -190,9 +214,8 @@ nav.tabs svg{width:24px;height:24px}
 
 <section class="view" id="v-post" hidden>
   <h1 style="font-size:32px">Your photos</h1>
-  <p class="muted" style="margin:0">Upload once, then pick which photos enter each category. Each category needs 3 to 10.</p>
-  <div class="chips" id="post-cats"></div>
-  <p id="post-hint" style="margin:0;font-weight:600"></p>
+  <p class="muted" style="margin:0">Upload once. Each photo can be rated in as many categories as you want. Every category needs 3 to 10 photos.</p>
+  <div class="ccount" id="post-counts"></div>
   <div class="pick" id="pick"></div>
   <label class="addbtn" for="files">+ Upload photos</label>
   <input type="file" id="files" accept="image/*" multiple hidden>
@@ -225,6 +248,13 @@ nav.tabs svg{width:24px;height:24px}
   <button class="btn" id="b-ph-swap">Swap for a new photo</button>
   <button class="btn ghost" id="b-ph-remove">Remove this photo</button>
   <button class="btn ghost" id="b-ph-cancel">Cancel</button>
+</div></div>
+
+<div class="sheet" id="tag-sheet" hidden><div role="dialog" aria-label="Choose categories">
+  <h2 style="font-size:22px" id="tag-title">Rate this photo on</h2>
+  <div class="tagopts" id="tag-opts"></div>
+  <button class="btn ghost" id="b-tag-remove">Remove this photo</button>
+  <button class="btn" id="b-tag-done">Done</button>
 </div></div>
 
 <div id="toast" role="status" hidden></div>
@@ -568,15 +598,28 @@ async function loadLobby() {
       $('#b-lobby-post').onclick = goPost;
     } else {
       const snap = {};
-      const parts = await Promise.all(sets.map(async st => {
+      const items = await Promise.all(sets.map(async st => {
         const [p, r] = await Promise.all([
           sb.from('photos').select('*').eq('set_id', st.id),
           sb.rpc('my_recent_duels', { p_set: st.id })
         ]);
         const likes = (p.data || []).reduce((a, x) => a + x.likes, 0);
         snap[st.id] = { likes, wins: st.wins, losses: st.losses };
-        return setHTML(st, orderPhotos(p.data || []), r.data || []);
+        return { st, photos: orderPhotos(p.data || []), recent: r.data || [] };
       }));
+      items.sort((a, b) => CATS.indexOf(a.st.tag) - CATS.indexOf(b.st.tag));
+      const best = items.reduce((a, b) => (b.st.streak > a.st.streak ? b : a), items[0]);
+      const tw = items.reduce((a, x) => a + x.st.wins, 0), tl = items.reduce((a, x) => a + x.st.losses, 0), br = Math.max(...items.map(x => x.st.best_run));
+      const summary = `<div class="stat">
+          <div class="row"><span class="tag">Your best right now</span><span class="status">${items.length} categor${items.length === 1 ? 'y' : 'ies'}</span></div>
+          <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:44px;font-weight:700;line-height:1">${best.st.streak}</span><span style="color:#D9D5E0">win streak in #${esc(best.st.tag)}</span></div>
+          <div class="three"><div><b>${tw}</b><span>Wins</span></div><div><b>${tl}</b><span>Losses</span></div><div><b>${br}</b><span>Best run</span></div></div>
+        </div>`;
+      const missing = CATS.filter(c => !items.some(x => x.st.tag === c));
+      const parts = [summary,
+        '<p class="muted" style="margin:0;font-size:13px">Tap a photo to swap or remove it. New photos show first for 24 hours, then most liked.</p>',
+        ...items.map(catCard),
+        missing.length ? `<div class="catcard" style="flex-direction:row;align-items:center"><span style="flex:1;font-size:14px">Not in ${missing.map(c => '#' + c).join(', ')} yet.</span><button class="btn ghost" style="height:44px;font-size:15px;padding:0 16px" data-edit>Add photos</button></div>` : ''];
       const key = 'swaipr-seen-' + me;
       if (sinceBase === undefined) { try { sinceBase = JSON.parse(localStorage.getItem(key) || 'null'); } catch { sinceBase = null; } }
       try { localStorage.setItem(key, JSON.stringify(snap)); } catch {}
@@ -594,8 +637,9 @@ async function loadLobby() {
       const ds = dayStreak && dayStreak.days ? `<div class="since" style="background:#FFF1EA;color:#7C2D12">${FLAME} <b>${dayStreak.days}-day</b> voting streak${dayStreak.today ? '. Nice.' : '. Vote today to keep it.'}</div>` : '';
       body.innerHTML = since + ds + parts.join('') + `<button class="btn ghost" data-invite>Invite friends to vote</button><button class="btn ghost" id="b-lobby-new">Edit photos and categories</button>`;
       $('#b-lobby-new').onclick = goPost;
+      body.querySelectorAll('[data-edit]').forEach(el => el.onclick = goPost);
       body.querySelectorAll('[data-swap]').forEach(el => el.onclick = () => { swapPhoto = el.dataset.swap; $('#swap-file').click(); });
-      body.querySelectorAll('[data-ph]').forEach(el => el.onclick = () => openPhotoSheet(el.dataset.ph, el.dataset.pos, +el.dataset.count));
+      body.querySelectorAll('[data-ph]').forEach(el => el.onclick = () => openPhotoSheet(el.dataset.ph, el.dataset.pos, +el.dataset.count, el.dataset.tag));
       body.querySelectorAll('[data-add]').forEach(el => el.onclick = () => { addSet = el.dataset.add; $('#add-file').click(); });
     }
     $('#lobby-updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -608,36 +652,25 @@ function ago(t) {
   const h = Math.round(m / 60); if (h < 24) return h + 'h ago';
   return Math.round(h / 24) + 'd ago';
 }
-function setHTML(st, photos, recent) {
+function catCard({ st, photos, recent }) {
   const played = st.wins + st.losses;
-  const status = st.streak > 0 ? `Winning \u00b7 ${st.streak} in a row` : (played ? 'Up against new challengers' : 'Waiting for first votes');
   const old = photos.filter(p => !isNew(p));
   const low = old.length ? Math.min(...old.map(p => p.likes)) : 0;
   const lowPh = played > 0 && old.some(p => p.likes > low) ? old.find(p => p.likes === low) : null;
-  const grid = photos.map((p, k) => `<button class="ph ${lowPh && p.id === lowPh.id ? 'low' : ''}" data-ph="${esc(p.id)}" data-pos="${k + 1}" data-count="${photos.length}" aria-label="Your number ${k + 1} photo, ${p.likes} likes. Tap to swap or remove"><img src="${esc(url(p.path))}" alt="">${isNew(p) && showNew(photos) ? '<span class="newb">New</span>' : ''}<b>${p.likes}</b><small>${p.views ? Math.round(100 * p.likes / p.views) + '% liked' : 'no views'}</small></button>`).join('')
-    + (photos.length < 10 ? `<button class="ph add" data-add="${esc(st.id)}" aria-label="Add a photo"><span>+</span><b>Add</b></button>` : '');
-  const rec = recent.length ? recent.map(r => `<div class="rec"><i style="background:${r.won ? 'var(--good)' : 'var(--bad)'}">${r.won ? 'W' : 'L'}</i>
-      <span>${r.won ? 'Beat' : 'Lost to'} ${esc(r.opponent)}</span>
-      <span class="muted" style="flex:none">${esc(ago(r.at))}</span></div>`).join('')
-    : '<p class="muted" style="margin:0">No votes yet. Results show up here.</p>';
-  return `<div class="stat">
-      <div class="row"><span class="tag">#${esc(st.tag)}</span><span class="status">${esc(status)}</span></div>
-      <div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:44px;font-weight:700;line-height:1">${st.streak}</span><span style="color:#D9D5E0">win streak</span></div>
-      <div class="three"><div><b>${st.wins}</b><span>Wins</span></div><div><b>${st.losses}</b><span>Losses</span></div><div><b>${st.best_run}</b><span>Best run</span></div></div>
-    </div>
-    <div class="card" style="background:#fff;border:1px solid #ECEAF0">
-      <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:17px;font-family:Inter,sans-serif;font-weight:700">Likes per photo</h2><span class="muted" style="font-size:12px">${played} head-to-head${played === 1 ? '' : 's'}</span></div>
-      <p class="muted" style="margin:-4px 0 0;font-size:13px">New photos show first for 24 hours, then most liked. Voters see them in this order. Tap one to swap or remove it.</p>
-      <div class="grid5">${grid}</div>
-      ${lowPh ? `<div class="tip"><span>Your bottom photo gets the fewest likes. Swapping it could help your streak.</span><button data-swap="${esc(lowPh.id)}">Swap</button></div>` : ''}
-    </div>
-    <div class="card" style="background:#fff;border:1px solid #ECEAF0;gap:4px">
-      <h2 style="font-size:17px;font-family:Inter,sans-serif;font-weight:700;margin-bottom:4px">Recent matchups</h2>${rec}</div>`;
+  const strip = photos.map((p, k) => `<button class="mini ${lowPh && p.id === lowPh.id ? 'low' : ''}" data-ph="${esc(p.id)}" data-pos="${k + 1}" data-count="${photos.length}" data-tag="${esc(st.tag)}" aria-label="Your number ${k + 1} photo in ${esc(st.tag)}, ${p.likes} likes. Tap to swap or remove"><img src="${esc(url(p.path))}" alt="" loading="lazy">${isNew(p) && showNew(photos) ? '<span class="newb">New</span>' : ''}<small>${p.views ? Math.min(100, Math.round(100 * p.likes / p.views)) + '%' : '\u2013'}</small></button>`).join('')
+    + (photos.length < 10 ? `<button class="mini add" data-add="${esc(st.id)}" aria-label="Add a photo to ${esc(st.tag)}"><span>+</span><small>Add</small></button>` : '');
+  const r = recent[0];
+  const last = r ? `<i style="background:${r.won ? 'var(--good)' : 'var(--bad)'}"></i>Last: ${r.won ? 'beat' : 'lost to'} ${esc(r.opponent)} \u00b7 ${esc(ago(r.at))}` : 'No votes yet';
+  return `<div class="catcard">
+      <div class="crow"><span class="pill">#${esc(st.tag)}</span><span class="cs"><b>${st.streak}</b> streak \u00b7 ${st.wins}\u2013${st.losses} \u00b7 best ${st.best_run}</span></div>
+      <div class="strip">${strip}</div>
+      <div class="clast">${last}${lowPh ? ` <button class="link" style="padding:0 0 0 6px;margin-left:auto;color:var(--right);font-weight:700" data-swap="${esc(lowPh.id)}">Swap bottom photo</button>` : ''}</div>
+    </div>`;
 }
 $('#b-refresh').onclick = loadLobby;
-function openPhotoSheet(id, pos, count) {
+function openPhotoSheet(id, pos, count, tag) {
   sheetPhoto = id;
-  $('#ph-title').textContent = 'Your #' + pos + ' photo';
+  $('#ph-title').textContent = 'Your #' + pos + ' photo' + (tag ? ' in #' + tag : '');
   const rm = $('#b-ph-remove'); rm.disabled = count <= 3;
   rm.textContent = count <= 3 ? 'Can\u2019t remove: a set needs at least 3' : 'Remove this photo';
   $('#photo-sheet').hidden = false;
@@ -699,7 +732,7 @@ async function goTop() {
     if (error) { body.innerHTML = `<p class="muted">${esc(errMsg(error))}</p>`; return; }
     if (!data || !data.length) { body.innerHTML = `<p class="muted">No photos in #${esc(topTag)} yet.</p>`; return; }
     body.innerHTML = data.map((r, n) => {
-      const rate = r.views ? Math.round(100 * r.likes / r.views) : 0;
+      const rate = r.views ? Math.min(100, Math.round(100 * r.likes / r.views)) : 0;
       return `<div class="top photo ${r.is_me ? 'me' : ''}">
         <span class="rk">${r.ranked ? n + 1 : '\u2013'}</span>
         <img src="${esc(url(r.path))}" alt="" loading="lazy">
@@ -723,13 +756,13 @@ async function invite() {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-invite]')) invite(); });
 
-// ---------------- post: photos and categories ----------------
-let pool = [], sel = {}, have = {}, postCat = 'smile', postBusy = false;
+// ---------------- post: photos and categories (photo first) ----------------
+let pool = [], cats = {}, have = {}, postBusy = false, tagTarget = [], tagUpload = false;
+const countIn = c => pool.filter(p => cats[p].has(c)).length;
 async function goPost() {
   show('post');
   $('#mine2').checked = false; $('#post-status').textContent = 'Loading your photos\u2026';
-  pool = []; sel = {}; have = {}; CATS.forEach(c => { sel[c] = new Set(); });
-  postCat = curTag;
+  pool = []; cats = {}; have = {};
   try {
     const { data: sets, error } = await sb.from('sets').select('*').eq('owner', me).eq('status', 'active');
     if (error) throw error;
@@ -740,45 +773,63 @@ async function goPost() {
       if (!CATS.includes(st.tag)) continue;
       const ps = photos.filter(x => x.set_id === st.id);
       have[st.tag] = { set: st, photos: ps };
-      ps.forEach(x => sel[st.tag].add(x.path));
+      ps.forEach(x => { if (!cats[x.path]) { cats[x.path] = new Set(); pool.push(x.path); } cats[x.path].add(st.tag); });
     }
-    photos.forEach(x => { if (!pool.includes(x.path)) pool.push(x.path); });
     $('#post-status').textContent = '';
   } catch (e) { $('#post-status').textContent = errMsg(e); }
   renderPost();
 }
 function renderPost() {
-  $('#post-cats').innerHTML = CATS.map(c => `<button type="button" data-pcat="${c}" aria-pressed="${c === postCat}">#${c}${sel[c].size ? ' \u00b7 ' + sel[c].size : ''}</button>`).join('');
-  $('#post-cats').querySelectorAll('[data-pcat]').forEach(el => el.onclick = () => { postCat = el.dataset.pcat; renderPost(); });
-  const n = sel[postCat].size;
-  $('#post-hint').textContent = !pool.length ? 'Upload your photos to get started.'
-    : `Tap photos to put them in #${postCat}: ${n} picked${n && n < 3 ? ' (needs at least 3)' : ''}${n === 0 && have[postCat] ? ' (saving will take you out of this category)' : ''}`;
-  $('#pick').innerHTML = pool.map((p, i) => `<button type="button" data-pi="${i}" aria-pressed="${sel[postCat].has(p)}" aria-label="Photo ${i + 1}${sel[postCat].has(p) ? ', in #' + postCat : ''}"><img src="${esc(url(p))}" alt=""></button>`).join('');
-  $('#pick').querySelectorAll('[data-pi]').forEach(el => el.onclick = () => {
-    const p = pool[+el.dataset.pi], S = sel[postCat];
-    if (S.has(p)) S.delete(p);
-    else if (S.size >= 10) return toast('Max 10 photos per category.');
-    else S.add(p);
-    renderPost();
-  });
-  const okCounts = CATS.every(c => sel[c].size === 0 || sel[c].size >= 3);
-  const changed = CATS.some(c => sel[c].size >= 3) || Object.keys(have).length;
-  $('#b-post').disabled = postBusy || !$('#mine2').checked || !okCounts || !changed;
+  $('#post-counts').innerHTML = CATS.map(c => { const n = countIn(c); return `<span class="${n === 0 ? 'zero' : n < 3 ? 'warn' : ''}">#${c} ${n}${n && n < 3 ? ' \u00b7 needs 3' : ''}</span>`; }).join('');
+  $('#pick').innerHTML = pool.length ? pool.map((p, i) => { const t = [...cats[p]]; return `<button type="button" class="${t.length ? '' : 'none'}" data-pi="${i}" aria-label="Photo ${i + 1}, rated on ${t.length ? t.join(', ') : 'nothing yet'}. Tap to change"><img src="${esc(url(p))}" alt=""><span class="tl">${t.length ? t.map(c => '#' + c).join(' ') : 'Tap to choose'}</span></button>`; }).join('')
+    : '<p class="muted" style="grid-column:1/-1;margin:0">Upload your photos to get started.</p>';
+  $('#pick').querySelectorAll('[data-pi]').forEach(el => el.onclick = () => openTagSheet([pool[+el.dataset.pi]], false));
+  const okCounts = CATS.every(c => { const n = countIn(c); return n === 0 || n >= 3; });
+  const anything = CATS.some(c => countIn(c) >= 3) || Object.keys(have).length;
+  $('#b-post').disabled = postBusy || !$('#mine2').checked || !okCounts || !anything;
 }
+function openTagSheet(paths, isUpload) {
+  tagTarget = paths; tagUpload = isUpload;
+  $('#tag-title').textContent = paths.length > 1 ? `Rate these ${paths.length} photos on` : 'Rate this photo on';
+  $('#b-tag-remove').hidden = isUpload;
+  renderTagOpts();
+  $('#tag-sheet').hidden = false;
+}
+function renderTagOpts() {
+  $('#tag-opts').innerHTML = CATS.map(c => `<button type="button" data-tc="${c}" aria-pressed="${tagTarget.every(p => cats[p].has(c))}">#${c}</button>`).join('');
+  $('#tag-opts').querySelectorAll('[data-tc]').forEach(el => el.onclick = () => {
+    const c = el.dataset.tc, on = el.getAttribute('aria-pressed') !== 'true';
+    if (on) {
+      const need = tagTarget.filter(p => !cats[p].has(c)).length;
+      if (countIn(c) + need > 10) return toast(`#${c} already has ${countIn(c)} photos. Max is 10.`);
+      tagTarget.forEach(p => cats[p].add(c));
+    } else tagTarget.forEach(p => cats[p].delete(c));
+    renderTagOpts(); renderPost();
+  });
+}
+$('#b-tag-done').onclick = () => { $('#tag-sheet').hidden = true; renderPost(); };
+$('#b-tag-remove').onclick = () => {
+  tagTarget.forEach(p => { delete cats[p]; pool = pool.filter(x => x !== p); });
+  $('#tag-sheet').hidden = true; renderPost();
+  $('#post-status').textContent = 'Removed. Tap Save to update your categories.';
+};
 $('#mine2').addEventListener('change', renderPost);
 $('#files').addEventListener('change', async e => {
   const files = [...e.target.files]; e.target.value = '';
   if (!files.length) return;
   postBusy = true; renderPost();
+  const added = [];
   try {
     for (let i = 0; i < files.length; i++) {
       $('#post-status').textContent = `Uploading ${i + 1} of ${files.length}\u2026`;
       const path = await uploadOne(files[i]);
-      pool.push(path);
-      if (sel[postCat].size < 10) sel[postCat].add(path);
+      cats[path] = new Set(); pool.push(path); added.push(path);
       renderPost();
     }
-    $('#post-status').textContent = 'Uploaded. Now pick photos for each category, then Save.';
+    const def = CATS.filter(c => countIn(c) > 0);
+    (def.length ? def : ['smile']).forEach(c => { if (countIn(c) + added.length <= 10) added.forEach(p => cats[p].add(c)); });
+    $('#post-status').textContent = '';
+    openTagSheet(added, true);
   } catch (err) { $('#post-status').textContent = errMsg(err); }
   postBusy = false; renderPost();
 });
@@ -787,7 +838,7 @@ $('#b-post').addEventListener('click', async () => {
   const call = async (fn, args) => { const { error } = await sb.rpc(fn, args); if (error) throw error; };
   try {
     for (const c of CATS) {
-      const want = sel[c], h = have[c];
+      const want = new Set(pool.filter(p => cats[p].has(c))), h = have[c];
       $('#post-status').textContent = `Saving #${c}\u2026`;
       if (!h) { if (want.size >= 3) await call('submit_set', { p_tag: c, p_paths: [...want] }); continue; }
       if (want.size === 0) { await call('leave_category', { p_set: h.set.id }); continue; }
