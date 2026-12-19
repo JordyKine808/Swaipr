@@ -105,6 +105,10 @@ nav.tabs svg{width:24px;height:24px}
 .top .who .badge{font-size:11px;color:var(--soft)}.top .who .badge.you{color:#fff}
 .since{background:#EAF7EF;border-radius:16px;padding:12px 14px;font-size:14px;color:#14532D}
 .since b{font-weight:700}
+.side.fresh{animation:slidein .35s ease-out}
+@keyframes slidein{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.side.champ .tile{box-shadow:0 0 0 3px var(--good)}
+.crown{position:absolute;left:8px;bottom:8px;right:8px;background:var(--good);color:#fff;font-size:12px;font-weight:700;padding:5px 8px;border-radius:999px;text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -273,53 +277,87 @@ $('#f-onboard').addEventListener('submit', async e => {
 });
 
 // ---------------- voting ----------------
+// Your pick stays on screen; the loser slides out and one new challenger comes in.
 let M = null;
+const NAMES = ['Left', 'Right'], COLORS = ['var(--left)', 'var(--right)'];
+const champKey = () => 'swaipr-champ-' + me;
+function saveChamp(id, kept) { try { id ? sessionStorage.setItem(champKey(), JSON.stringify({ id, kept })) : sessionStorage.removeItem(champKey()); } catch {} }
+function readChamp() { try { return JSON.parse(sessionStorage.getItem(champKey()) || 'null'); } catch { return null; } }
+async function loadSide(id) {
+  const [s, p] = await Promise.all([
+    sb.from('sets').select('*').eq('id', id).maybeSingle(),
+    sb.from('photos').select('*').eq('set_id', id).order('position')
+  ]);
+  if (s.error || p.error) throw (s.error || p.error);
+  if (!s.data || s.data.status !== 'active') return null;
+  const photos = p.data || [];
+  photos.forEach(ph => { const im = new Image(); im.src = url(ph.path); });
+  return { set: s.data, photos, idx: 0, kept: 0, fresh: true };
+}
+async function addLikes(sides) {
+  const ids = sides.flatMap(s => s.photos.map(p => p.id));
+  if (!ids.length) return;
+  const { data } = await sb.from('likes').select('photo_id').in('photo_id', ids);
+  (data || []).forEach(x => M.liked.add(x.photo_id));
+}
+function subFor(sd) {
+  const st = sd.set.streak > 0 ? `On a ${sd.set.streak}-win streak` : 'New challenger';
+  return sd.set.is_sample ? `Sample \u00b7 ${st}` : st;
+}
 async function goVote() {
   show('vote');
+  if (M && M.sides[0] && M.sides[1]) { renderVote(); return; }
   const body = $('#vote-body');
-  body.innerHTML = '<p class="muted" style="text-align:center;padding-top:40px">Finding a matchup…</p>';
-  const { data: mid, error } = await sb.rpc('next_matchup');
-  if (error) { body.innerHTML = `<div class="view center"><p class="muted">${esc(errMsg(error))}</p><button class="btn" id="b-retry">Try again</button></div>`; $('#b-retry').onclick = goVote; return; }
-  if (!mid) return renderEmpty();
-  const { data: m, error: e2 } = await sb.from('matchups').select('*').eq('id', mid).single();
-  if (e2) return toast(errMsg(e2));
-  const ids = [m.champ_set, m.challenger_set];
-  const [s, p, l] = await Promise.all([
-    sb.from('sets').select('*').in('id', ids),
-    sb.from('photos').select('*').in('set_id', ids).order('position'),
-    sb.from('photo_likes').select('photo_id').eq('matchup_id', mid)
-  ]);
-  if (s.error || p.error) return toast(errMsg(s.error || p.error));
-  const side = (id, name, color) => {
-    const set = s.data.find(x => x.id === id);
-    const photos = p.data.filter(x => x.set_id === id);
-    photos.forEach(ph => { const im = new Image(); im.src = url(ph.path); });
-    const st = set && set.streak > 0 ? `On a ${set.streak}-win streak` : 'Challenger';
-    return { set, photos, idx: 0, name, color, sub: set && set.is_sample ? `Sample \u00b7 ${st}` : st };
-  };
-  M = { id: mid, tag: m.tag, sides: [side(m.champ_set, 'Left', 'var(--left)'), side(m.challenger_set, 'Right', 'var(--right)')],
-        liked: new Set((l.data || []).map(x => x.photo_id)), focus: null, picked: null, result: null };
-  renderVote();
+  body.innerHTML = '<p class="muted" style="text-align:center;padding-top:40px">Finding a matchup\u2026</p>';
+  try {
+    const saved = readChamp();
+    let a = null, b = null;
+    if (saved && saved.id) {
+      const { data } = await sb.rpc('next_challenger', { p_champ: saved.id });
+      if (data) { a = saved.id; b = data; }
+    }
+    if (!a) {
+      saveChamp(null);
+      const { data, error } = await sb.rpc('start_duel');
+      if (error) throw error;
+      const row = (data || [])[0];
+      if (!row) return renderEmpty();
+      a = row.champ; b = row.challenger;
+    }
+    const [A, B] = await Promise.all([loadSide(a), loadSide(b)]);
+    if (!A || !B) { saveChamp(null); M = null; return goVote(); }
+    const isChamp = saved && saved.id === a;
+    if (isChamp) A.kept = saved.kept || 0;
+    M = { tag: A.set.tag, sides: [A, B], liked: new Set(), focus: null, champ: isChamp ? 0 : null, busy: false };
+    await addLikes(M.sides);
+    renderVote();
+  } catch (e) {
+    body.innerHTML = `<div class="view center"><p class="muted">${esc(errMsg(e))}</p><button class="btn" id="b-retry">Try again</button></div>`;
+    $('#b-retry').onclick = () => { M = null; goVote(); };
+  }
 }
 async function renderEmpty() {
+  M = null;
   const { data } = await sb.from('sets').select('id').eq('owner', me).eq('status', 'active').limit(1);
   const hasSet = data && data.length;
   $('#vote-body').innerHTML = `<div class="view center" style="gap:12px">
-    <h1 style="font-size:28px">No new matchups right now</h1>
-    <p class="muted">${hasSet ? 'You\u2019ve voted on everything open. Send the link to more friends so new sets come in.' : 'Post your set so you\u2019re in the game, and send the link to friends.'}</p>
+    <h1 style="font-size:28px">You\u2019ve judged everyone</h1>
+    <p class="muted">${hasSet ? 'Every pairing you can vote on is done. Invite more friends so new sets come in.' : 'Post your set so you\u2019re in the game, and invite friends to vote.'}</p>
     ${hasSet ? '' : '<button class="btn" id="b-empty-post">Post your set</button>'}
     <button class="btn ghost" id="b-empty-retry">Check again</button>
     <button class="btn ghost" data-invite>Invite friends</button></div>`;
-  $('#b-empty-retry').onclick = goVote;
+  $('#b-empty-retry').onclick = () => { M = null; goVote(); };
   if (!hasSet) $('#b-empty-post').onclick = goPost;
 }
 function sideHTML(sd, i, big) {
   const ph = sd.photos[sd.idx]; const on = ph && M.liked.has(ph.id);
   const dots = sd.photos.map((_, j) => `<span class="${j === sd.idx ? 'on' : ''}"></span>`).join('');
-  return `<section class="side">
+  const champ = M.champ === i && sd.kept > 0;
+  return `<section class="side ${sd.fresh && !big ? 'fresh' : ''} ${champ ? 'champ' : ''}">
     <div style="position:relative">
-      <button class="tile ${big ? 'big' : ''}" data-tile="${i}" aria-label="${big ? 'Swipe to see more photos' : 'Open the ' + sd.name.toLowerCase() + ' set'}">
-        ${ph ? `<img src="${esc(url(ph.path))}" alt="">` : ''}<span class="n">${sd.idx + 1}/${sd.photos.length}</span></button>
+      <button class="tile ${big ? 'big' : ''}" data-tile="${i}" aria-label="${big ? 'Swipe to see more photos' : 'Open the ' + NAMES[i].toLowerCase() + ' set'}">
+        ${ph ? `<img src="${esc(url(ph.path))}" alt="">` : ''}<span class="n">${sd.idx + 1}/${sd.photos.length}</span>
+        ${champ && !big ? `<span class="crown">Your pick \u00b7 ${sd.kept} in a row</span>` : ''}</button>
       ${big ? `<button class="round overlay" style="left:8px" data-step="${i}" data-d="-1" aria-label="Previous photo">${ICON.prev}</button>
                <button class="round overlay" style="right:8px" data-step="${i}" data-d="1" aria-label="Next photo">${ICON.next}</button>` : ''}
     </div>
@@ -328,7 +366,7 @@ function sideHTML(sd, i, big) {
       <button class="round" data-step="${i}" data-d="-1" aria-label="Previous photo">${ICON.prev}</button>
       <button class="round" style="width:52px;border-radius:999px" data-like="${i}" aria-pressed="${on}" aria-label="Like this photo">${ICON.heart(on)}</button>
       <button class="round" data-step="${i}" data-d="1" aria-label="Next photo">${ICON.next}</button></div>
-    <div class="cap"><b>${sd.name}</b><span>${esc(sd.sub)}</span></div>
+    <div class="cap"><b>${NAMES[i]}</b><span>${esc(subFor(sd))}</span></div>
     <button class="link" data-report="${i}">Report</button>`}
   </section>`;
 }
@@ -336,30 +374,22 @@ function renderVote() {
   const b = $('#vote-body');
   const head = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="pill">#${esc(M.tag)}</span></div>
     <h1 style="font-size:30px">Who has the better ${esc(M.tag)}?</h1>`;
-  if (M.picked !== null) {
-    const sd = M.sides[M.picked];
-    b.innerHTML = `<div class="view center" style="gap:14px">
-      <div class="ring" style="background:${sd.color}">${ICON.check}</div>
-      <h1 style="font-size:32px">You picked ${sd.name}</h1>
-      <p class="muted" style="max-width:300px">${M.result === 'decided' ? 'Your vote decided it! The winner stays on and a new challenger comes in.' : 'Vote counted.'} You liked ${M.liked.size} photo${M.liked.size === 1 ? '' : 's'}.</p>
-      <button class="btn" id="b-nextm">Next matchup</button></div>`;
-    $('#b-nextm').onclick = goVote; return;
-  }
   if (M.focus !== null) {
     const i = M.focus, sd = M.sides[i], ph = sd.photos[sd.idx], on = ph && M.liked.has(ph.id);
     b.innerHTML = `${head}
       <div style="display:flex;justify-content:space-between;align-items:center">
         <button class="link" style="text-decoration:none;font-weight:600;color:var(--ink);padding:10px 0" id="b-back">\u2039 Back to matchup</button>
-        <span class="muted">${sd.name} \u00b7 ${esc(sd.sub)}</span></div>
+        <span class="muted">${NAMES[i]} \u00b7 ${esc(subFor(sd))}</span></div>
       ${sideHTML(sd, i, true)}
       <div style="display:flex;gap:10px">
         <button class="btn ghost" style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px" data-like="${i}" aria-pressed="${on}">${ICON.heart(on).replace('<svg', '<svg width="22" height="22"')}${on ? 'Liked' : 'Like'}</button>
-        <button class="btn" style="flex:1;background:${sd.color}" data-pick="${i}">${sd.name} wins</button></div>`;
+        <button class="btn" style="flex:1;background:${COLORS[i]}" data-pick="${i}">${NAMES[i]} wins</button></div>`;
     $('#b-back').onclick = () => { M.focus = null; renderVote(); };
   } else {
     b.innerHTML = `${head}<div class="duo">${sideHTML(M.sides[0], 0)}${sideHTML(M.sides[1], 1)}</div>
       <div class="picks"><button class="btn l" data-pick="0">Left wins</button><button class="btn r" data-pick="1">Right wins</button></div>
-      <p class="muted" style="text-align:center;margin:0">Swipe to flip through. Double-tap a photo to like it.</p>`;
+      <p class="muted" style="text-align:center;margin:0">Your pick stays and a new challenger comes in. Double-tap a photo to like it.</p>`;
+    M.sides.forEach(s => { s.fresh = false; });
   }
   bindVote();
 }
@@ -396,7 +426,7 @@ function bindVote() {
         doubleLike(i, el); return;
       }
       lastTap = { t: now, i };
-      if (M.focus === null) tapTimer = setTimeout(() => { if (M && M.focus === null && M.picked === null) { M.focus = i; renderVote(); } }, 330);
+      if (M.focus === null) tapTimer = setTimeout(() => { if (M && M.focus === null && !M.busy) { M.focus = i; renderVote(); } }, 330);
     });
   });
 }
@@ -404,19 +434,38 @@ async function like(i, fromTap) {
   const ph = M.sides[i].photos[M.sides[i].idx]; if (!ph) return;
   const was = M.liked.has(ph.id);
   was ? M.liked.delete(ph.id) : M.liked.add(ph.id);
-  if (fromTap) setTimeout(() => { if (M && M.picked === null) renderVote(); }, 700); else renderVote();
-  const { data, error } = await sb.rpc('toggle_like', { p_photo: ph.id, p_matchup: M.id });
-  if (error) { was ? M.liked.add(ph.id) : M.liked.delete(ph.id); renderVote(); return toast(errMsg(error)); }
+  if (fromTap) setTimeout(() => { if (M && !M.busy) renderVote(); }, 700); else renderVote();
+  const { data, error } = await sb.rpc('like_photo', { p_photo: ph.id });
+  if (error) { was ? M.liked.add(ph.id) : M.liked.delete(ph.id); if (M) renderVote(); return toast(errMsg(error)); }
   data ? M.liked.add(ph.id) : M.liked.delete(ph.id);
 }
 async function pick(i) {
-  const { data, error } = await sb.rpc('cast_vote', { p_matchup: M.id, p_pick: M.sides[i].set.id });
-  if (error) return toast(errMsg(error));
-  if (data === 'closed') toast('That matchup just ended. Here\u2019s the next one.');
-  else if (data === 'decided') toast('Vote counted. Your vote decided it!');
-  else toast('Vote counted');
-  goVote();
+  if (!M || M.busy) return; M.busy = true;
+  const win = M.sides[i], lose = M.sides[1 - i];
+  b_disable();
+  try {
+    const { data, error } = await sb.rpc('cast_duel', { p_winner: win.set.id, p_loser: lose.set.id });
+    if (error) throw error;
+    if (data >= 0) win.set.streak = data;
+    win.kept = (M.champ === i ? win.kept : 0) + 1;
+    M.champ = i; M.focus = null;
+    saveChamp(win.set.id, win.kept);
+    const { data: nid, error: e2 } = await sb.rpc('next_challenger', { p_champ: win.set.id });
+    if (e2) throw e2;
+    if (!nid) {
+      toast('Your pick beat everyone you can judge. Fresh matchup!');
+      saveChamp(null); M = null; return goVote();
+    }
+    const nb = await loadSide(nid);
+    if (!nb) { M.busy = false; return pick_refresh(); }
+    M.sides[1 - i] = nb;
+    await addLikes([nb]);
+    M.busy = false;
+    renderVote();
+  } catch (e) { if (M) M.busy = false; toast(errMsg(e)); if (M) renderVote(); }
 }
+function b_disable() { $('#vote-body').querySelectorAll('[data-pick]').forEach(el => { el.disabled = true; }); }
+async function pick_refresh() { saveChamp(null); M = null; goVote(); }
 
 // ---------------- report ----------------
 let reportSet = null;
@@ -426,7 +475,8 @@ $('#report').querySelectorAll('[data-reason]').forEach(el => el.onclick = async 
   $('#report').hidden = true;
   const { error } = await sb.rpc('report_set', { p_set: reportSet, p_reason: el.dataset.reason });
   if (error) return toast(errMsg(error));
-  toast('Thanks. We\u2019ll take a look.'); goVote();
+  toast('Thanks. We\u2019ll take a look.');
+  saveChamp(null); M = null; goVote();
 });
 
 // ---------------- lobby ----------------
@@ -448,14 +498,13 @@ async function loadLobby() {
     } else {
       const snap = {};
       const parts = await Promise.all(sets.map(async st => {
-        const [p, o, r] = await Promise.all([
+        const [p, r] = await Promise.all([
           sb.from('photos').select('*').eq('set_id', st.id).order('position'),
-          sb.from('matchups').select('*').eq('status', 'open').or(`champ_set.eq.${st.id},challenger_set.eq.${st.id}`).limit(1),
-          sb.rpc('my_recent', { p_set: st.id })
+          sb.rpc('my_recent_duels', { p_set: st.id })
         ]);
         const likes = (p.data || []).reduce((a, x) => a + x.likes, 0);
         snap[st.id] = { likes, wins: st.wins, losses: st.losses };
-        return setHTML(st, p.data || [], (o.data || [])[0], r.data || []);
+        return setHTML(st, p.data || [], r.data || []);
       }));
       const key = 'swaipr-seen-' + me;
       if (sinceBase === undefined) { try { sinceBase = JSON.parse(localStorage.getItem(key) || 'null'); } catch { sinceBase = null; } }
@@ -481,31 +530,30 @@ async function loadLobby() {
   } catch (e) { toast(errMsg(e)); }
   lobbyBusy = false;
 }
-function setHTML(st, photos, open, recent) {
-  let status = 'Waiting for a challenger';
-  if (open) {
-    const mine = open.champ_set === st.id ? open.votes_champ : open.votes_challenger;
-    const theirs = open.champ_set === st.id ? open.votes_challenger : open.votes_champ;
-    status = `In a matchup now \u00b7 ${mine}\u2013${theirs}`;
-  } else if (st.streak === 0 && st.last_played && Date.now() - Date.parse(st.last_played) < COOLDOWN_MIN * 60000) {
-    status = 'Sitting out after a loss';
-  }
+function ago(t) {
+  const m = Math.round((Date.now() - Date.parse(t)) / 60000);
+  if (m < 1) return 'just now'; if (m < 60) return m + 'm ago';
+  const h = Math.round(m / 60); if (h < 24) return h + 'h ago';
+  return Math.round(h / 24) + 'd ago';
+}
+function setHTML(st, photos, recent) {
   const played = st.wins + st.losses;
+  const status = st.streak > 0 ? `Winning \u00b7 ${st.streak} in a row` : (played ? 'Up against new challengers' : 'Waiting for first votes');
   const low = photos.length ? Math.min(...photos.map(p => p.likes)) : 0;
   const lowPh = played > 0 && photos.some(p => p.likes > low) ? photos.find(p => p.likes === low) : null;
   const grid = photos.map(p => `<button class="ph ${lowPh && p.id === lowPh.id ? 'low' : ''}" data-ph="${esc(p.id)}" data-pos="${p.position}" data-count="${photos.length}" aria-label="Photo ${p.position}, ${p.likes} likes. Tap to swap or remove"><img src="${esc(url(p.path))}" alt=""><b>${p.likes}</b></button>`).join('')
     + (photos.length < 10 ? `<button class="ph add" data-add="${esc(st.id)}" aria-label="Add a photo"><span>+</span><b>Add</b></button>` : '');
   const rec = recent.length ? recent.map(r => `<div class="rec"><i style="background:${r.won ? 'var(--good)' : 'var(--bad)'}">${r.won ? 'W' : 'L'}</i>
-      <span>${r.won ? 'Won' : 'Lost'} ${r.my_votes}\u2013${r.their_votes}${r.my_votes === r.their_votes ? (r.won ? ' (ties go to the defender)' : ' (tie, defender kept it)') : ''} ${r.opponent_streak > 0 ? 'vs a ' + r.opponent_streak + '-win streak' : ''}</span>
-      <span class="muted" style="flex:none">${r.likes} like${r.likes === 1 ? '' : 's'}</span></div>`).join('')
-    : '<p class="muted" style="margin:0">No finished matchups yet. Results show up here.</p>';
+      <span>${r.won ? 'Beat' : 'Lost to'} ${esc(r.opponent)}</span>
+      <span class="muted" style="flex:none">${esc(ago(r.at))}</span></div>`).join('')
+    : '<p class="muted" style="margin:0">No votes yet. Results show up here.</p>';
   return `<div class="stat">
       <div class="row"><span class="tag">#${esc(st.tag)}</span><span class="status">${esc(status)}</span></div>
       <div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:44px;font-weight:700;line-height:1">${st.streak}</span><span style="color:#D9D5E0">win streak</span></div>
       <div class="three"><div><b>${st.wins}</b><span>Wins</span></div><div><b>${st.losses}</b><span>Losses</span></div><div><b>${st.best_run}</b><span>Best run</span></div></div>
     </div>
     <div class="card" style="background:#fff;border:1px solid #ECEAF0">
-      <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:17px;font-family:Inter,sans-serif;font-weight:700">Likes per photo</h2><span class="muted" style="font-size:12px">${played} matchup${played === 1 ? '' : 's'}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:17px;font-family:Inter,sans-serif;font-weight:700">Likes per photo</h2><span class="muted" style="font-size:12px">${played} head-to-head${played === 1 ? '' : 's'}</span></div>
       <p class="muted" style="margin:-4px 0 0;font-size:13px">Tap a photo to swap or remove it.</p>
       <div class="grid5">${grid}</div>
       ${lowPh ? `<div class="tip"><span>Photo ${lowPh.position} gets the fewest likes. Swapping it could help your streak.</span><button data-swap="${esc(lowPh.id)}">Swap</button></div>` : ''}
