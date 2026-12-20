@@ -220,6 +220,13 @@ nav.tabs svg{width:24px;height:24px}
 .pstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .pstrip img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;display:block;background:#141418}
 .top[role=button]{cursor:pointer}
+/* ===== welcome + feedback ===== */
+.beta{align-self:flex-start;background:linear-gradient(135deg,#FF5F6D,#FFA34D);color:#000;font-weight:800;font-size:12px;letter-spacing:.4px;text-transform:uppercase;padding:5px 10px;border-radius:999px}
+.wl{display:flex;flex-direction:column;gap:10px;background:#101014;border:1px solid #1F1F25;border-radius:18px;padding:14px}
+.wl>div{display:flex;gap:10px;align-items:flex-start;color:#D4D4DA;font-size:15px}
+.wl i{flex:none;width:22px;height:22px;border-radius:50%;background:#fff;color:#000;font-style:normal;font-weight:800;font-size:12px;display:grid;place-items:center;margin-top:1px}
+.coach>div{max-height:88dvh;overflow-y:auto}
+#fb-text{width:100%;min-height:120px;background:#141418;color:#fff;border:1px solid #2A2A31;border-radius:14px;padding:12px;font:inherit;font-size:16px;resize:vertical}
 /* ===== dark theme ===== */
 :root{--ink:#F5F5F7;--soft:#8E8E98;--line:#2A2A31;--bg:#000;--panel:#141418;--left:#6E93FF;--right:#FF7A45;--like:#FF3B5C;--good:#34D399;--bad:#FF8A65}
 html,body{background:#000;color:#F5F5F7}
@@ -287,13 +294,19 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 </section>
 
 <section class="view" id="v-signin" hidden>
-  <div style="padding-top:40px;display:flex;flex-direction:column;gap:10px">
-    <img src="icon.svg" alt="" width="88" height="88" style="border-radius:20px">
-    <h1 style="font-size:40px">Swaipr</h1>
-    <p class="muted" style="font-size:16px">Put your 10 best photos up against someone else's. The crowd picks a winner. The winner stays on.</p>
+  <div style="padding-top:28px;display:flex;flex-direction:column;gap:14px">
+    <div class="brand"><img src="icon.svg" alt="" style="width:40px;height:40px;border-radius:11px">Swaipr</div>
+    <span class="beta">Beta · friends only</span>
+    <h1 style="font-size:34px;line-height:1.05">You're one of the first.</h1>
+    <p style="font-size:16px;color:#C9C9D1;margin:0">Swaipr is a photo battle. Two photos go head to head, you pick the winner, and the winner stays on until someone beats it.</p>
+    <div class="wl"><b>What I need from you</b>
+      <div><i>1</i><span>Post 3 or more of your best photos in a category or two</span></div>
+      <div><i>2</i><span>Vote on 20 or more matchups</span></div>
+      <div><i>3</i><span>Tell me what's confusing, broken or boring. Tap <b>Send feedback</b> in the Lobby.</span></div></div>
+    <p class="muted" style="font-size:13px;margin:0">It's a test, so things might break or reset. Photos marked Sample are stand-ins until more people join. Mahalo for helping. — Jordy</p>
   </div>
-  <button class="btn" id="b-start" type="button" style="margin-top:12px">Get started</button>
-  <p class="muted">No email or password. Your account lives on this phone, so open the app in the same browser each time.</p>
+  <button class="btn" id="b-start" type="button" style="margin-top:8px">Get started</button>
+  <p class="muted" style="font-size:12px">No email or password. Your account lives on this phone, so open the app the same way each time.</p>
 </section>
 
 <section class="view" id="v-onboard" hidden>
@@ -367,6 +380,14 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 </div></div>
 
 <div class="sheet" id="prof-sheet" hidden><div role="dialog" aria-label="Profile" id="prof-body" style="max-height:85dvh;overflow-y:auto"></div></div>
+
+<div class="sheet" id="fb-sheet" hidden><div role="dialog" aria-label="Send feedback">
+  <h2 style="font-size:24px">Send feedback</h2>
+  <p class="muted" style="margin:0">What's confusing, broken, boring, or awesome? Anything helps.</p>
+  <textarea id="fb-text" maxlength="2000" placeholder="Type here…"></textarea>
+  <button class="btn" id="b-fb-send">Send</button>
+  <button class="btn ghost" id="b-fb-cancel">Cancel</button>
+</div></div>
 
 <div class="sheet" id="opt-sheet" hidden><div role="dialog" aria-label="Photo options">
   <button class="opt" id="b-opt-big">View bigger</button>
@@ -487,6 +508,7 @@ $('#b-me-save').onclick = async () => {
   if (changed && view === 'vote') { saveChamp(null); M = null; goVote(); }
 };
 $('#ob-g').querySelectorAll('[data-g]').forEach(el => el.onclick = () => { obG = el.dataset.g; segSet($('#ob-g'), 'data-g', obG); });
+$('#b-start').addEventListener('click', () => { try { localStorage.setItem('swaipr-welcome1', '1'); } catch {} });
 $('#b-start').addEventListener('click', async e => {
   e.target.disabled = true;
   const { error } = await sb.auth.signInAnonymously();
@@ -625,7 +647,7 @@ async function renderEmpty() {
     <div class="cats" style="justify-content:center;margin:0">${catChips('data-vcat', curTag)}</div>
     ${hasSet ? '' : '<button class="btn" id="b-empty-post">Post your set</button>'}
     <button class="btn ghost" id="b-empty-retry">Check again</button>
-    <button class="btn ghost" data-invite>Invite friends</button></div>`;
+    <button class="btn ghost" data-invite>Invite friends</button><button class="btn ghost" data-feedback>Send feedback</button></div>`;
   $('#b-empty-retry').onclick = () => { M = null; goVote(); };
   $('#vote-body').querySelectorAll('[data-vcat]').forEach(el => el.onclick = () => setTag(el.dataset.vcat));
   if (!hasSet) $('#b-empty-post').onclick = goPost;
@@ -661,6 +683,8 @@ function sideHTML(sd, i, big) {
     </div>
   </section>`;
 }
+function welcomeSeen() { try { return !!localStorage.getItem('swaipr-welcome1'); } catch { return true; } }
+document.addEventListener('click', e => { if (e.target.id === 'b-welcome') { try { localStorage.setItem('swaipr-welcome1', '1'); } catch {} if (M) renderVote(); } });
 function coachSeen() { try { return !!localStorage.getItem('swaipr-coach'); } catch { return true; } }
 document.addEventListener('click', e => { if (e.target.id === 'b-coach') { try { localStorage.setItem('swaipr-coach', '1'); } catch {} const c = document.querySelector('.coach'); if (c) c.remove(); } });
 function showChip() { return `<button class="showchip" data-showme aria-label="Change who you rate">${SHOW_LABEL[(prof && prof.show_me) || 'all']} \u25BE</button>`; }
@@ -674,7 +698,16 @@ function renderVote() {
   } else {
     b.innerHTML = `${head}<div class="duo">${sideHTML(M.sides[0], 0)}${sideHTML(M.sides[1], 1)}</div>
       <div class="picks"><button class="btn l" data-pick="0" aria-label="Pick left">${CHEV_L}Pick</button><button class="btn r" data-pick="1" aria-label="Pick right">Pick${CHEV_R}</button></div>
-      ${coachSeen() ? '' : `<div class="coach" role="dialog" aria-label="How to play"><div>
+      ${!welcomeSeen() ? `<div class="coach" role="dialog" aria-label="Welcome"><div>
+        <span class="beta">Beta \u00b7 friends only</span>
+    <h1 style="font-size:34px;line-height:1.05">You're one of the first.</h1>
+    <p style="font-size:16px;color:#C9C9D1;margin:0">Swaipr is a photo battle. Two photos go head to head, you pick the winner, and the winner stays on until someone beats it.</p>
+    <div class="wl"><b>What I need from you</b>
+      <div><i>1</i><span>Post 3 or more of your best photos in a category or two</span></div>
+      <div><i>2</i><span>Vote on 20 or more matchups</span></div>
+      <div><i>3</i><span>Tell me what's confusing, broken or boring. Tap <b>Send feedback</b> in the Lobby.</span></div></div>
+    <p class="muted" style="font-size:13px;margin:0">It's a test, so things might break or reset. Photos marked Sample are stand-ins until more people join. Mahalo for helping. \u2014 Jordy</p>
+        <button class="btn" id="b-welcome">Let's go</button></div></div>` : coachSeen() ? '' : `<div class="coach" role="dialog" aria-label="How to play"><div>
         <b style="font-size:18px">How to play</b>
         <span>Tap the left or right edge of a photo to flip through</span>
         <span>Tap the middle to see it full screen. Double-tap to like</span>
@@ -828,6 +861,17 @@ async function reveal(setId, streak) {
   clearTimeout(revealT); revealT = setTimeout(() => el.remove(), 4000);
 }
 
+// ---------------- feedback ----------------
+function openFeedback() { $('#fb-text').value = ''; $('#fb-sheet').hidden = false; setTimeout(() => $('#fb-text').focus(), 50); }
+$('#b-fb-cancel').onclick = () => { $('#fb-sheet').hidden = true; };
+$('#b-fb-send').onclick = async () => {
+  const t = $('#fb-text').value.trim(); if (!t) return toast('Type something first.');
+  const { error } = await sb.rpc('send_feedback', { p_body: t, p_view: view || '' });
+  if (error) return toast(errMsg(error));
+  $('#fb-sheet').hidden = true; toast('Mahalo! Feedback sent.');
+};
+document.addEventListener('click', e => { if (e.target.closest('[data-feedback]')) openFeedback(); });
+
 // ---------------- photo options ----------------
 let optSide = null;
 function openOpts(i) { optSide = i; $('#b-opt-big').hidden = M.focus !== null; $('#opt-sheet').hidden = false; }
@@ -903,7 +947,7 @@ async function loadLobby() {
       }
       await loadDayStreak();
       const ds = dayStreak && dayStreak.days ? `<div class="since" style="background:#24160E;color:#FFB38A;border-color:#4A2A16">${FLAME} <b>${dayStreak.days}-day</b> voting streak${dayStreak.today ? '. Nice.' : '. Vote today to keep it.'}</div>` : '';
-      body.innerHTML = since + ds + parts.join('') + `<button class="btn ghost" data-invite>Invite friends to vote</button><button class="btn ghost" id="b-lobby-new">Edit photos and categories</button>`;
+      body.innerHTML = since + ds + parts.join('') + `<button class="btn ghost" data-invite>Invite friends to vote</button><button class="btn ghost" id="b-lobby-new">Edit photos and categories</button><button class="btn ghost" data-feedback>Send feedback</button>`;
       $('#b-lobby-new').onclick = goPost;
       body.querySelectorAll('[data-edit]').forEach(el => el.onclick = goPost);
       body.querySelectorAll('[data-swap]').forEach(el => el.onclick = () => { swapPhoto = el.dataset.swap; $('#swap-file').click(); });
