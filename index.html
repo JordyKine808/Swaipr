@@ -259,7 +259,7 @@ nav.tabs{background:rgba(0,0,0,.72);border-top:1px solid #ffffff12}
 nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 #toast{background:rgba(28,28,34,.92);color:#fff;border:1px solid #ffffff1a;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:999px;padding:11px 18px;font-size:14px;font-weight:600}
 .tile{background:#141418;box-shadow:none}
-.side.champ .tile{box-shadow:0 0 0 2px #fff}
+.side.champ .tile{box-shadow:none}
 .crown{background:#fff;color:#000}
 .picks .btn{height:56px;font-size:17px;font-weight:700;letter-spacing:0;border:1px solid #2E2E36;color:#fff;box-shadow:none}
 .picks .btn.l,.picks .btn.r{background:#16161B;box-shadow:none}
@@ -679,7 +679,6 @@ function gridHTML(sd, i) {
   const champ = M.champ === i && sd.kept > 0;
   const extra = ps.length - top.length;
   const tags = [
-    champ ? `<span class="crown">Your pick \u00b7 ${sd.kept} in a row</span>` : '',
     lead && isNew(lead) && showNew(ps) ? '<span class="newb">New</span>' : ''].join('');
   const img = p => `<img class="bg" src="${esc(url(p.path))}" alt="" aria-hidden="true"><img class="main" src="${esc(url(p.path))}" alt="">`;
   return `<section class="side ${sd.fresh ? 'fresh' : ''} ${champ ? 'champ' : ''}">
@@ -695,13 +694,13 @@ function gridHTML(sd, i) {
   </section>`;
 }
 function sideHTML(sd, i, big) {
-  if (!big) return gridHTML(sd, i);
+  // The one who stayed shows one photo; a new challenger comes in as a grid of its best photos.
+  if (!big && !(M.champ === i && sd.kept > 0)) return gridHTML(sd, i);
   const ph = sd.photos[sd.idx]; const on = ph && M.liked.has(ph.id);
   const bars = sd.photos.map((_, j) => `<i class="${j <= sd.idx ? 'on' : ''}"></i>`).join('');
   const champ = M.champ === i && sd.kept > 0;
   const fired = ph && M.fired === ph.id;
   const tags = [
-    champ && !big ? `<span class="crown">Your pick \u00b7 ${sd.kept} in a row</span>` : '',
     ph && isNew(ph) && showNew(sd.photos) ? '<span class="newb">New</span>' : '',
     fired ? '<span class="firedb">\u{1F525} Your Fire</span>' : ''].join('');
   return `<section class="side ${sd.fresh && !big ? 'fresh' : ''} ${champ ? 'champ' : ''}">
@@ -751,7 +750,7 @@ function renderVote() {
         <span>Tap any photo to see it full screen</span>
         <span>Full screen: tap the edges to flip, double-tap to like</span>
         <span>Press and hold a full-screen photo to give your 1 Fire a day</span>
-        <span>Your pick stays. A new challenger comes in.</span>
+        <span>The winner stays. A new challenger comes in as a grid of their best photos.</span>
         <button class="btn" id="b-coach">Got it</button></div></div>`}`;
     M.sides.forEach(s => { s.fresh = false; });
   }
@@ -859,7 +858,7 @@ async function pick(i) {
     const { data: nid, error: e2 } = await sb.rpc('next_challenger', { p_champ: win.set.id });
     if (e2) throw e2;
     if (!nid) {
-      toast(`\u{1F3C6} Undefeated! Your pick already faced everyone you haven't judged. Here's a fresh matchup.`);
+      toast('New matchup');
       saveChamp(null); M = null; return goVote();
     }
     const nb = await loadSide(nid);
@@ -900,7 +899,7 @@ async function reveal(setId, streak) {
   if (!data || view !== 'vote') return;
   document.querySelectorAll('.reveal').forEach(x => x.remove());
   const el = document.createElement('div'); el.className = 'reveal';
-  el.innerHTML = `<span>You picked <b>${esc(data.name)}</b>${streak > 1 ? ` \u00b7 ${streak} in a row` : ''}</span><button data-prof-set="${setId}">View</button>`;
+  el.innerHTML = `<span>That was <b>${esc(data.name)}</b></span><button data-prof-set="${setId}">View</button>`;
   document.body.appendChild(el);
   clearTimeout(revealT); revealT = setTimeout(() => el.remove(), 4000);
 }
