@@ -10,6 +10,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Swaipr</title>
+<meta name="description" content="Two photos. One pick. The winner stays. Photo battles with friends in #style, #vibe and #smile.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Swaipr">
+<meta property="og:title" content="Swaipr: two photos, one pick, the winner stays">
+<meta property="og:description" content="Photo battles with friends. Beta, friends only.">
+<meta property="og:url" content="https://jordykine808.github.io/Swaipr/">
+<meta property="og:image" content="https://jordykine808.github.io/Swaipr/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://jordykine808.github.io/Swaipr/og.jpg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Swaipr">
@@ -193,6 +204,11 @@ nav.tabs svg{width:24px;height:24px}
 .clast{font-size:13px;color:var(--soft);display:flex;align-items:center;gap:6px}
 .clast i{width:8px;height:8px;border-radius:50%;flex:none}
 
+/* ===== loading shimmer ===== */
+.skel{background:linear-gradient(100deg,#121216 30%,#1E1E25 50%,#121216 70%);background-size:300% 100%;animation:shim 1.3s ease-in-out infinite}
+.tile.skel{box-shadow:none}
+.pill-skel{height:56px;border-radius:999px}
+@keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
 /* ===== matchup grid ===== */
 .tile.grid{display:grid;grid-template-rows:1fr auto;gap:3px;background:#0B0B0E;padding:0;overflow:hidden;cursor:default}
 .tile.grid button{border:0;padding:0;margin:0;background:#141418;position:relative;overflow:hidden;display:block;width:100%;cursor:pointer}
@@ -420,6 +436,14 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
   <textarea id="fb-text" maxlength="2000" placeholder="Type here…"></textarea>
   <button class="btn" id="b-fb-send">Send</button>
   <button class="btn ghost" id="b-fb-cancel">Cancel</button>
+</div></div>
+
+<div class="sheet" id="share-sheet" hidden><div role="dialog" aria-label="Share my rank">
+  <h2 style="font-size:22px">Share my rank</h2>
+  <img id="share-img" alt="Your rank card" style="width:100%;max-height:52dvh;object-fit:contain;border-radius:16px;background:#141418">
+  <button class="btn" id="b-share-go">Share</button>
+  <a class="btn ghost" id="b-share-save" download="swaipr-rank.png" style="display:grid;place-items:center;text-decoration:none">Save image</a>
+  <button class="btn ghost" id="b-share-close">Close</button>
 </div></div>
 
 <div class="sheet" id="opt-sheet" hidden><div role="dialog" aria-label="Photo options">
@@ -650,7 +674,10 @@ async function goVote() {
   show('vote');
   if (M && M.tag === curTag && M.sides[0] && M.sides[1]) { renderVote(); return; }
   const body = $('#vote-body');
-  body.innerHTML = '<p class="muted" style="text-align:center;padding-top:40px">Finding a matchup\u2026</p>';
+  body.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><div class="brand" style="flex:1"><img src="icon.svg" alt="">Swaipr</div></div>
+    <div class="cats">${catChips('data-vcat', curTag)}</div>
+    <div class="stage" aria-busy="true" aria-label="Finding a matchup"><div class="duo"><div class="side"><div class="tile skel"></div></div><div class="side"><div class="tile skel"></div></div></div>
+    <div class="picks"><div class="skel pill-skel"></div><div class="skel pill-skel"></div></div></div>`;
   try {
     const saved = readChamp();
     let a = null, b = null;
@@ -752,7 +779,17 @@ function coachSeen() { try { return !!localStorage.getItem('swaipr-coach'); } ca
 document.addEventListener('click', e => { if (e.target.id === 'b-coach') { try { localStorage.setItem('swaipr-coach', '1'); } catch {} const c = document.querySelector('.coach'); if (c) c.remove(); } });
 function showChip() { return `<button class="showchip" data-showme aria-label="Change who you rate">${SHOW_LABEL[(prof && prof.show_me) || 'all']} \u25BE</button>`; }
 document.addEventListener('click', e => { if (e.target.closest('[data-showme]')) openMe(); });
+// Load every photo of the sets on screen in the background, so flipping and opening are instant.
+const preloaded = new Set();
+function preloadSides() {
+  if (!M) return;
+  M.sides.forEach(sd => sd && sd.photos.forEach(p => {
+    const u = url(p.path); if (preloaded.has(u)) return;
+    preloaded.add(u); const im = new Image(); im.decoding = 'async'; im.src = u;
+  }));
+}
 function renderVote() {
+  setTimeout(preloadSides, 0);
   const b = $('#vote-body');
   const head = `<div style="display:flex;align-items:center;gap:8px"><div class="brand" style="flex:1"><img src="icon.svg" alt="">Swaipr</div>${streakMini()}${showChip()}</div>
     <div class="cats">${catChips('data-vcat', M.tag)}</div>`;
@@ -929,6 +966,57 @@ async function reveal(setId, streak) {
   clearTimeout(revealT); revealT = setTimeout(() => el.remove(), 4000);
 }
 
+// ---------------- share my rank ----------------
+const loadImg = src => new Promise((ok, bad) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = bad; im.src = src; });
+const corsUrl = u => /^https?:/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'cors=1' : u;
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+let shareBlob = null, shareUrl = null;
+async function shareRank(setId) {
+  toast('Making your card\u2026');
+  const { data } = await sb.rpc('profile_card', { p_set: setId });
+  const cats = (data && data.cats) || [];
+  if (!cats.length) return toast('Post some photos first.');
+  const c = cats.slice().sort((a, b) => a.rank - b.rank || b.streak - a.streak)[0];
+  const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#060608'; ctx.fillRect(0, 0, W, H);
+  let g = ctx.createRadialGradient(200, 0, 0, 200, 0, 1100); g.addColorStop(0, '#3a1630'); g.addColorStop(1, 'rgba(6,6,8,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  g = ctx.createRadialGradient(W, H, 0, W, H, 1100); g.addColorStop(0, '#16264a'); g.addColorStop(1, 'rgba(6,6,8,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  try { const logo = await loadImg('icon.svg'); ctx.drawImage(logo, 90, 110, 96, 96); } catch {}
+  ctx.fillStyle = '#fff'; ctx.font = '800 76px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.fillText('Swaipr', 210, 160);
+  const px = 90, py = 280, pw = 900, ph = 1200;
+  ctx.save(); rr(ctx, px, py, pw, ph, 56); ctx.clip(); ctx.fillStyle = '#141418'; ctx.fillRect(px, py, pw, ph);
+  try {
+    const im = await loadImg(corsUrl(url(c.photos[0])));
+    const k = Math.max(pw / im.width, ph / im.height), dw = im.width * k, dh = im.height * k;
+    ctx.drawImage(im, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
+  } catch {}
+  g = ctx.createLinearGradient(0, py + ph * 0.55, 0, py + ph); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.85)'); ctx.fillStyle = g; ctx.fillRect(px, py, pw, ph);
+  ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic';
+  ctx.font = '900 220px Inter, system-ui, sans-serif'; ctx.fillText('#' + c.rank, px + 50, py + ph - 150);
+  ctx.font = '700 64px Inter, system-ui, sans-serif'; ctx.fillText(`in #${c.tag}`, px + 56, py + ph - 70);
+  if (c.streak > 1) { ctx.font = '600 44px Inter, system-ui, sans-serif'; ctx.fillStyle = '#FFB38A'; ctx.textAlign = 'right'; ctx.fillText(`${c.streak} wins in a row`, px + pw - 50, py + ph - 74); ctx.textAlign = 'left'; }
+  ctx.fillStyle = '#fff'; ctx.font = '800 62px Inter, system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Think you can beat me?', W / 2, 1640);
+  ctx.fillStyle = '#B9B9C3'; ctx.font = '500 40px Inter, system-ui, sans-serif'; ctx.fillText('jordykine808.github.io/Swaipr', W / 2, 1720);
+  ctx.textAlign = 'left';
+  let blob = null;
+  try { blob = await new Promise(r => cv.toBlob(r, 'image/png')); } catch {}
+  if (!blob) return toast("Couldn't make the card. Try again in a bit.");
+  shareBlob = blob; if (shareUrl) URL.revokeObjectURL(shareUrl); shareUrl = URL.createObjectURL(blob);
+  $('#share-img').src = shareUrl; $('#b-share-save').href = shareUrl;
+  const file = new File([blob], 'swaipr-rank.png', { type: 'image/png' });
+  $('#b-share-go').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+  $('#share-sheet').hidden = false;
+}
+$('#b-share-go').onclick = async () => {
+  const file = new File([shareBlob], 'swaipr-rank.png', { type: 'image/png' });
+  try { await navigator.share({ files: [file], text: 'Think you can beat me on Swaipr? https://jordykine808.github.io/Swaipr/' }); } catch {}
+};
+$('#b-share-close').onclick = () => { $('#share-sheet').hidden = true; };
+document.addEventListener('click', e => { const b = e.target.closest('[data-share-rank]'); if (b) shareRank(b.dataset.shareRank); });
+
 // ---------------- feedback ----------------
 function openFeedback() { $('#fb-text').value = ''; $('#fb-sheet').hidden = false; setTimeout(() => $('#fb-text').focus(), 50); }
 $('#b-fb-cancel').onclick = () => { $('#fb-sheet').hidden = true; };
@@ -993,6 +1081,7 @@ async function loadLobby() {
           <div class="row"><span class="tag">Your best right now</span><span class="status">${items.length} categor${items.length === 1 ? 'y' : 'ies'}</span></div>
           <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:44px;font-weight:700;line-height:1">${best.st.streak}</span><span style="color:#D9D5E0">win streak in #${esc(best.st.tag)}</span></div>
           <div class="three"><div><b>${tw}</b><span>Wins</span></div><div><b>${tl}</b><span>Losses</span></div><div><b>${br}</b><span>Best run</span></div></div>
+          <button class="btn" data-share-rank="${best.st.id}" style="height:46px;font-size:15px;margin-top:4px">Share my rank</button>
         </div>`;
       const missing = CATS.filter(c => !items.some(x => x.st.tag === c));
       const parts = [summary,
