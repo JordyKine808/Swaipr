@@ -429,8 +429,8 @@ const SUPABASE_URL = 'https://aoqiplbfznophixchxlq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_mzS4tsh2hdS-LPBxUtUxSg_hAc-cESa';
 // ==============================================================================
 
-const CATS = ['nails', 'style', 'hair', 'vibe', 'smile'];
-let curTag = (() => { try { const t = localStorage.getItem('swaipr-tag2'); return CATS.includes(t) ? t : 'nails'; } catch { return 'nails'; } })();
+const CATS = ['style', 'vibe', 'smile'];
+let curTag = (() => { try { const t = localStorage.getItem('swaipr-tag2'); return CATS.includes(t) ? t : 'style'; } catch { return 'style'; } })();
 const COOLDOWN_MIN = 1;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
