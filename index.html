@@ -486,6 +486,13 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
   cap.innerHTML = 'Swaipr is made for phones. Open <b>jordykine808.github.io/Swaipr</b> on yours.';
   document.body.prepend(cap); document.body.prepend(phone);
 })();
+// A group invite link looks like .../Swaipr/?g=CODE. Remember the code until the person is signed in.
+(() => {
+  try {
+    const g = new URLSearchParams(location.search).get('g');
+    if (g) { localStorage.setItem('swaipr-join', g.trim().toLowerCase()); history.replaceState(null, '', location.pathname); }
+  } catch {}
+})();
 {
 // ===================== CONFIG: paste your two values here =====================
 const SUPABASE_URL = 'https://aoqiplbfznophixchxlq.supabase.co';
@@ -545,11 +552,29 @@ async function route(session) {
   if (error) { toast(errMsg(error)); show('signin'); return; }
   if (!data || !data.is_adult) { show('onboard'); return; }
   prof = data;
+  await applyJoin();
+  loadGroupName();
   goVote();
   let asked = false; try { asked = !!localStorage.getItem('swaipr-asked-g-' + me); } catch {}
   if (data.gender == null && !asked) openMe();
 }
-let prof = null, obG = null;
+let prof = null, obG = null, grpName = null;
+async function applyJoin() {
+  let code = null; try { code = localStorage.getItem('swaipr-join'); } catch {}
+  if (!code) return false;
+  try { localStorage.removeItem('swaipr-join'); } catch {}
+  if (prof && prof.grp === code) return false;
+  const { data, error } = await sb.rpc('join_group', { p_code: code });
+  if (error) { toast(errMsg(error)); return false; }
+  if (prof) prof.grp = data.code;
+  grpName = data.name; saveChamp(null); M = null;
+  setTimeout(() => toast(`You're in the ${data.name} group \u{1F919}`), 400);
+  return true;
+}
+async function loadGroupName() {
+  if (!prof || !prof.grp || prof.grp === 'main') { grpName = null; return; }
+  try { const { data } = await sb.from('groups').select('name').eq('code', prof.grp).maybeSingle(); if (data) grpName = data.name; } catch {}
+}
 const SHOW_LABEL = { all: 'Everyone', w: 'Women', m: 'Men' };
 function segSet(box, attr, val) { box.querySelectorAll(`[${attr}]`).forEach(el => el.setAttribute('aria-pressed', el.getAttribute(attr) === val)); }
 let meG = '', meS = 'all';
@@ -588,7 +613,8 @@ $('#f-onboard').addEventListener('submit', async e => {
   const r2 = await sb.rpc('set_me', { p_gender: obG || null, p_show: 'all' });
   if (r2.error) return toast(errMsg(r2.error));
   try { localStorage.setItem('swaipr-asked-g-' + me, '1'); } catch {}
-  prof = { gender: obG || null, show_me: 'all', is_adult: true };
+  prof = { gender: obG || null, show_me: 'all', is_adult: true, grp: 'main' };
+  await applyJoin();
   goPost();
 });
 
@@ -1101,7 +1127,7 @@ async function loadLobby() {
       body.querySelectorAll('[data-ph]').forEach(el => el.onclick = () => openPhotoSheet(el.dataset.ph, el.dataset.pos, +el.dataset.count, el.dataset.tag));
       body.querySelectorAll('[data-add]').forEach(el => el.onclick = () => { addSet = el.dataset.add; $('#add-file').click(); });
     }
-    $('#lobby-updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    $('#lobby-updated').textContent = (grpName ? grpName + ' group \u00b7 ' : '') + 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   } catch (e) { toast(errMsg(e)); }
   lobbyBusy = false;
 }
@@ -1206,8 +1232,9 @@ $('#b-top-refresh').onclick = goTop;
 
 // ---------------- invite ----------------
 async function invite() {
-  const link = location.origin + location.pathname;
-  const text = 'Vote on whose smile wins on Swaipr, then post your own set:';
+  const g = prof && prof.grp && prof.grp !== 'main' ? prof.grp : null;
+  const link = location.origin + location.pathname + (g ? '?g=' + encodeURIComponent(g) : '');
+  const text = g && grpName ? `Join our ${grpName} group on Swaipr. Post your pics and pick the winners:` : 'Pick the winners on Swaipr, then post your own pics:';
   try {
     if (navigator.share) { await navigator.share({ title: 'Swaipr', text, url: link }); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }
