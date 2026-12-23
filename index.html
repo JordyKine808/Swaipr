@@ -192,7 +192,11 @@ nav.tabs svg{width:24px;height:24px}
 .ccount span{font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;background:#EAF7EF;color:#14532D}
 .ccount span.zero{background:var(--panel);color:var(--soft);font-weight:600}
 .ccount span.warn{background:#FFF1EA;color:#9A3412}
-.tagopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tagopts{display:grid;grid-template-columns:1fr;gap:8px}
+.tagopts button{height:auto!important;min-height:52px;padding:10px 14px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.tagopts button small{font-weight:500;font-size:13px;opacity:.7}
+.tips{display:flex;flex-direction:column;gap:8px;background:#101014;border:1px solid #1F1F25;border-radius:16px;padding:12px 14px}
+.tips div{font-size:14px;color:#C9C9D1}.tips b{color:#fff;margin-right:6px}
 .tagopts button{height:52px;border-radius:14px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:16px}
 .tagopts button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .catcard{background:#fff;border:1px solid #ECEAF0;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -354,8 +358,8 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
     <h1 style="font-size:34px;line-height:1.05">You're one of the first.</h1>
     <p style="font-size:16px;color:#C9C9D1;margin:0">Swaipr is a photo battle. Two photos go head to head, you pick the winner, and the winner stays on until someone beats it.</p>
     <div class="wl"><b>What I need from you</b>
-      <div><i>1</i><span>Post 3 or more of your best photos in a category or two</span></div>
-      <div><i>2</i><span>Vote on 20 or more matchups</span></div>
+      <div><i>1</i><span>Swipe through 20 or more matchups and pick the winners</span></div>
+      <div><i>2</i><span>Post 3 to 10 of your pics and find out which one is your best</span></div>
       <div><i>3</i><span>Tell me what's confusing, broken or boring. Tap <b>Send feedback</b> in the Lobby.</span></div></div>
     <p class="muted" style="font-size:13px;margin:0">It's a test, so things might break or reset. Photos marked Sample are stand-ins until more people join. Mahalo for helping. — Jordy</p>
   </div>
@@ -404,7 +408,8 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 
 <section class="view" id="v-post" hidden>
   <h1 style="font-size:32px">Your photos</h1>
-  <p class="muted" style="margin:0">Upload once. Each photo can be rated in as many categories as you want. Every category needs 3 to 10 photos.</p>
+  <p class="muted" style="margin:0">Post 3 to 10 pics and find out which one wins. Use the same photo in as many categories as you like.</p>
+  <div class="tips" id="post-tips"></div>
   <div class="ccount" id="post-counts"></div>
   <div class="pick" id="pick"></div>
   <label class="addbtn" for="files">+ Upload photos</label>
@@ -441,6 +446,13 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
   <textarea id="fb-text" maxlength="2000" placeholder="Type here…"></textarea>
   <button class="btn" id="b-fb-send">Send</button>
   <button class="btn ghost" id="b-fb-cancel">Cancel</button>
+</div></div>
+
+<div class="sheet" id="nudge-sheet" hidden><div role="dialog" aria-label="Post your pics">
+  <h2 style="font-size:26px;line-height:1.1">Which of <i>your</i> pics would win?</h2>
+  <p class="muted" style="margin:0">Post 3 to 10 of your photos. Every vote on them shows you which one is your best. The more you swipe, the more your photos get shown.</p>
+  <button class="btn" id="b-nudge-post">Post my pics</button>
+  <button class="btn ghost" id="b-nudge-later">Keep swiping</button>
 </div></div>
 
 <div class="sheet" id="opt-sheet" hidden><div role="dialog" aria-label="Photo options">
@@ -499,6 +511,13 @@ const SUPABASE_URL = 'https://aoqiplbfznophixchxlq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_mzS4tsh2hdS-LPBxUtUxSg_hAc-cESa';
 // ==============================================================================
 
+const TIPS = {
+  style: 'Full outfit, head to toe. Shoes count.',
+  vibe: 'You doing your thing: beach, hike, night out, travel.',
+  smile: 'Your face, clear and in good light. A real smile.',
+  hair: 'Your hair from the back or side, in good light.',
+  nails: 'Close-up of your hands and nails.'
+};
 const CATS = ['style', 'vibe', 'smile'];
 let curTag = (() => { try { const t = localStorage.getItem('swaipr-tag2'); return CATS.includes(t) ? t : 'style'; } catch { return 'style'; } })();
 const COOLDOWN_MIN = 1;
@@ -515,6 +534,7 @@ let sb = null, me = null, view = null, toastTimer = null;
 const VIEWS = ['setup', 'signin', 'onboard', 'vote', 'top', 'lobby', 'post'];
 
 function show(v) {
+  document.querySelectorAll('.reveal').forEach(x => x.remove());
   view = v;
   VIEWS.forEach(x => { $('#v-' + x).hidden = x !== v; });
   $('#nav').hidden = !['vote', 'top', 'lobby', 'post'].includes(v);
@@ -615,7 +635,7 @@ $('#f-onboard').addEventListener('submit', async e => {
   try { localStorage.setItem('swaipr-asked-g-' + me, '1'); } catch {}
   prof = { gender: obG || null, show_me: 'all', is_adult: true, grp: 'main' };
   await applyJoin();
-  goPost();
+  goVote();
 });
 
 // ---------------- daily voting streak ----------------
@@ -834,8 +854,8 @@ function renderVote() {
     <h1 style="font-size:34px;line-height:1.05">You're one of the first.</h1>
     <p style="font-size:16px;color:#C9C9D1;margin:0">Swaipr is a photo battle. Two photos go head to head, you pick the winner, and the winner stays on until someone beats it.</p>
     <div class="wl"><b>What I need from you</b>
-      <div><i>1</i><span>Post 3 or more of your best photos in a category or two</span></div>
-      <div><i>2</i><span>Vote on 20 or more matchups</span></div>
+      <div><i>1</i><span>Swipe through 20 or more matchups and pick the winners</span></div>
+      <div><i>2</i><span>Post 3 to 10 of your pics and find out which one is your best</span></div>
       <div><i>3</i><span>Tell me what's confusing, broken or boring. Tap <b>Send feedback</b> in the Lobby.</span></div></div>
     <p class="muted" style="font-size:13px;margin:0">It's a test, so things might break or reset. Photos marked Sample are stand-ins until more people join. Mahalo for helping. \u2014 Jordy</p>
         <button class="btn" id="b-welcome">Let's go</button></div></div>` : coachSeen() ? '' : `<div class="coach" role="dialog" aria-label="How to play"><div>
@@ -935,6 +955,14 @@ async function like(i, fromTap) {
   if (error) { was ? M.liked.add(ph.id) : M.liked.delete(ph.id); if (M) renderVote(); return toast(errMsg(error)); }
   data ? M.liked.add(ph.id) : M.liked.delete(ph.id);
 }
+const NUDGE_AT = [10, 30, 75];
+async function countVote() {
+  let n = 0; try { n = (+localStorage.getItem('swaipr-votes-' + me) || 0) + 1; localStorage.setItem('swaipr-votes-' + me, n); } catch { return; }
+  if (!NUDGE_AT.includes(n)) return;
+  const { data } = await sb.from('sets').select('id').eq('owner', me).eq('status', 'active').limit(1);
+  if (data && data.length) return;
+  setTimeout(() => { if (view === 'vote') $('#nudge-sheet').hidden = false; }, 700);
+}
 async function pick(i) {
   if (!M || M.busy) return; M.busy = true;
   const win = M.sides[i], lose = M.sides[1 - i];
@@ -946,6 +974,7 @@ async function pick(i) {
     const { data, error } = await sb.rpc('cast_duel', { p_winner: win.set.id, p_loser: lose.set.id });
     if (error) throw error;
     if (data >= 0) win.set.streak = data;
+    countVote();
     if (dayStreak && !dayStreak.today) { dayStreak = { days: dayStreak.days + 1, today: true }; toast(dayStreak.days > 1 ? `${dayStreak.days}-day voting streak!` : 'Voting streak started!'); }
     else if (!dayStreak) loadDayStreak();
     win.kept = (M.champ === i ? win.kept : 0) + 1;
@@ -1033,6 +1062,9 @@ async function reveal(setId, streak) {
   ($('#screen') || document.body).appendChild(el);
   clearTimeout(revealT); revealT = setTimeout(() => el.remove(), 4000);
 }
+
+$('#b-nudge-post').onclick = () => { $('#nudge-sheet').hidden = true; goPost(); };
+$('#b-nudge-later').onclick = () => { $('#nudge-sheet').hidden = true; };
 
 // ---------------- feedback ----------------
 function openFeedback() { $('#fb-text').value = ''; $('#fb-sheet').hidden = false; setTimeout(() => $('#fb-text').focus(), 50); }
@@ -1246,7 +1278,12 @@ document.addEventListener('click', e => { if (e.target.closest('[data-invite]'))
 // ---------------- post: photos and categories (photo first) ----------------
 let pool = [], cats = {}, have = {}, postBusy = false, tagTarget = [], tagUpload = false;
 const countIn = c => pool.filter(p => cats[p].has(c)).length;
+function renderTips() {
+  const el = $('#post-tips'); if (!el) return;
+  el.innerHTML = '<b style="font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:#8E8E98">What to post</b>' + CATS.map(c => `<div><b>#${c}</b>${esc(TIPS[c] || '')}</div>`).join('');
+}
 async function goPost() {
+  renderTips();
   show('post');
   $('#mine2').checked = false; $('#post-status').textContent = 'Loading your photos\u2026';
   pool = []; cats = {}; have = {};
@@ -1283,7 +1320,7 @@ function openTagSheet(paths, isUpload) {
   $('#tag-sheet').hidden = false;
 }
 function renderTagOpts() {
-  $('#tag-opts').innerHTML = CATS.map(c => `<button type="button" data-tc="${c}" aria-pressed="${tagTarget.every(p => cats[p].has(c))}">#${c}</button>`).join('');
+  $('#tag-opts').innerHTML = CATS.map(c => `<button type="button" data-tc="${c}" aria-pressed="${tagTarget.every(p => cats[p].has(c))}">#${c}<small>${esc(TIPS[c] || '')}</small></button>`).join('');
   $('#tag-opts').querySelectorAll('[data-tc]').forEach(el => el.onclick = () => {
     const c = el.dataset.tc, on = el.getAttribute('aria-pressed') !== 'true';
     if (on) {
