@@ -806,7 +806,7 @@ async function renderEmpty() {
   const { data } = await sb.from('sets').select('id').eq('owner', me).eq('status', 'active').limit(1);
   const hasSet = data && data.length;
   $('#vote-body').innerHTML = `<div class="view center" style="gap:12px">
-    <h1 style="font-size:28px">You\u2019ve judged everyone in #${esc(curTag)}</h1>
+    <h1 style="font-size:28px">No new #${esc(curTag)} matchups right now</h1>
     ${prof && prof.show_me !== 'all' ? `<p class="muted" style="margin:0">Showing ${SHOW_LABEL[prof.show_me].toLowerCase()} only.</p>${showChip()}` : ''}
     <p class="muted">${hasSet ? 'Try another category, or invite more friends so new sets come in.' : 'Post your photos so you\u2019re in the game, and invite friends to vote.'}</p>
     <div class="cats" style="justify-content:center;margin:0">${catChips('data-vcat', curTag)}</div>
