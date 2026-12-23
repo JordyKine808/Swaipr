@@ -347,7 +347,10 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 .g-more{font-size:12px}
 .tile.grid .info{bottom:50px}
 /* ===== stacked matchup: two full-width photos ===== */
-#toast{top:calc(env(safe-area-inset-top) + 96px)!important;bottom:auto!important}
+body.on-vote #toast{top:calc(env(safe-area-inset-top) + 96px)!important;bottom:auto!important}
+.sheet{z-index:70}
+#toast{z-index:80}
+.reveal{z-index:55}
 .reveal{top:calc(env(safe-area-inset-top) + 146px)}
 .duo{display:flex;flex-direction:column;gap:8px}
 .stage{gap:8px;justify-content:flex-start;min-height:0}
@@ -577,6 +580,7 @@ const VIEWS = ['setup', 'signin', 'onboard', 'vote', 'top', 'lobby', 'post'];
 function show(v) {
   document.querySelectorAll('.reveal').forEach(x => x.remove());
   view = v;
+  document.body.classList.toggle('on-vote', v === 'vote');
   VIEWS.forEach(x => { $('#v-' + x).hidden = x !== v; });
   $('#nav').hidden = !['vote', 'top', 'lobby', 'post'].includes(v);
   $('#t-vote').removeAttribute('aria-current');
@@ -901,7 +905,7 @@ function renderVote() {
     <p class="muted" style="font-size:13px;margin:0">It's a test, so things might break or reset. Photos marked Sample are stand-ins until more people join. Mahalo for helping. \u2014 Jordy</p>
         <button class="btn" id="b-welcome">Let's go</button></div></div>` : coachSeen() ? '' : `<div class="coach" role="dialog" aria-label="How to play"><div>
         <b style="font-size:18px">How to play</b>
-        <span>Tap any photo to see it full screen</span>
+        <span>Tap <b>Pick</b> on the one you like more. Tap a photo to see it full screen</span>
         <span>Full screen: tap the edges to flip, double-tap to like</span>
         <span>Press and hold a full-screen photo to give your 1 Fire a day</span>
         <span>The winner stays. A new challenger comes in as a grid of their best photos.</span>
