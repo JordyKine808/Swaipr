@@ -159,7 +159,7 @@ nav.tabs svg{width:24px;height:24px}
 .side.lost{animation:loseout .28s ease-in forwards}
 @keyframes winpulse{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
 @keyframes loseout{to{opacity:0;transform:translateY(18px) scale(.94)}}
-.stage{touch-action:pan-y}
+
 @keyframes slidein{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 .side.champ .tile{box-shadow:0 0 0 3px #22C55E,0 10px 30px -12px #16121F55}
 .crown{background:#22C55E;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px}
@@ -324,6 +324,28 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 .brand{font-size:22px}
 .brand img{width:28px;height:28px;border-radius:8px}
 
+/* ===== compact chrome, bigger photos ===== */
+.brand{font-size:17px}
+.brand img{width:24px;height:24px;border-radius:7px}
+.cats button{height:30px;font-size:13px;padding:0 12px}
+.showchip{height:28px;font-size:12px;padding:0 10px}
+.dstreak{font-size:12px;padding:3px 8px}
+.picks .btn{height:46px;font-size:15px}
+.info{left:8px;bottom:8px;right:8px}
+.info b,.duo .info b{font-size:12px;font-weight:700}
+.info span{font-size:10px}
+.stage{gap:10px}
+.duo .tile{aspect-ratio:9/16;height:auto;max-height:calc(100dvh - 236px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.duo .tile img.bg{display:none}
+.duo .tile img.main{object-fit:cover;object-position:50% 30%}
+.tile.grid{display:block}
+.tile.grid .g-lead{position:absolute;inset:0;height:100%}
+.tile.grid .g-lead img.main{object-fit:cover;object-position:50% 30%}
+.tile.grid .g-thumbs{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:4px;z-index:2}
+.tile.grid .g-thumbs button{width:36px;height:36px;aspect-ratio:auto;border-radius:8px;box-shadow:0 0 0 1.5px rgba(255,255,255,.85);flex:none}
+.tile.grid .g-thumbs img.main{object-fit:cover}
+.g-more{font-size:12px}
+.tile.grid .info{bottom:50px}
 /* ===== computer view: app inside a phone frame ===== */
 #phone-cap{display:none}
 @media (min-width:700px) and (min-height:640px){
@@ -860,7 +882,6 @@ function renderVote() {
     <p class="muted" style="font-size:13px;margin:0">It's a test, so things might break or reset. Photos marked Sample are stand-ins until more people join. Mahalo for helping. \u2014 Jordy</p>
         <button class="btn" id="b-welcome">Let's go</button></div></div>` : coachSeen() ? '' : `<div class="coach" role="dialog" aria-label="How to play"><div>
         <b style="font-size:18px">How to play</b>
-        <span>Swipe left or right to pick that side, or tap Pick</span>
         <span>Tap any photo to see it full screen</span>
         <span>Full screen: tap the edges to flip, double-tap to like</span>
         <span>Press and hold a full-screen photo to give your 1 Fire a day</span>
@@ -927,7 +948,7 @@ function bindVote() {
     el.addEventListener('pointerup', e => {
       clearTimeout(holdT);
       if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
-      if (Math.abs(dx) > 35 && el.classList.contains('big')) { swiped = true; step(i, dx < 0 ? 1 : -1); }
+      if (Math.abs(dx) > 35) { swiped = true; step(i, dx < 0 ? 1 : -1); }
     });
     el.addEventListener('click', e => {
       if (e.target.closest('button')) return;
@@ -996,40 +1017,6 @@ async function pick(i) {
 }
 function b_disable() { $('#vote-body').querySelectorAll('[data-pick]').forEach(el => { el.disabled = true; }); }
 async function pick_refresh() { saveChamp(null); M = null; goVote(); }
-
-// ---------------- swipe to pick ----------------
-// Swipe left anywhere on the matchup to pick the left side, right to pick the right side.
-(() => {
-  let sx = null, sy = null, active = false, swipedPick = false;
-  const body = $('#vote-body');
-  const sides = () => body.querySelectorAll('.duo .side');
-  const reset = () => sides().forEach(el => { el.style.transform = ''; el.style.opacity = ''; el.style.transition = ''; });
-  body.addEventListener('pointerdown', e => {
-    if (!M || M.focus !== null || M.busy || !e.target.closest('.stage')) return;
-    sx = e.clientX; sy = e.clientY; active = false;
-  });
-  body.addEventListener('pointermove', e => {
-    if (sx === null) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (!active && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.4) active = true;
-    if (!active) return;
-    const s = sides(); if (s.length !== 2) return;
-    const k = Math.min(Math.abs(dx) / 120, 1), chosen = dx < 0 ? 0 : 1;
-    s[chosen].style.transition = s[1 - chosen].style.transition = 'none';
-    s[chosen].style.transform = `scale(${1 + 0.05 * k})`; s[chosen].style.opacity = '';
-    s[1 - chosen].style.transform = `scale(${1 - 0.06 * k})`; s[1 - chosen].style.opacity = String(1 - 0.45 * k);
-  });
-  const end = e => {
-    if (sx === null) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
-    if (active && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.4) { swipedPick = true; setTimeout(() => { swipedPick = false; }, 350); reset(); pick(dx < 0 ? 0 : 1); }
-    else reset();
-    active = false;
-  };
-  body.addEventListener('pointerup', end);
-  body.addEventListener('pointercancel', () => { sx = null; active = false; reset(); });
-  body.addEventListener('click', e => { if (swipedPick) { swipedPick = false; e.stopPropagation(); e.preventDefault(); } }, true);
-})();
 
 // ---------------- profiles ----------------
 async function openProfile(args) {
