@@ -346,6 +346,25 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 .tile.grid .g-thumbs img.main{object-fit:cover}
 .g-more{font-size:12px}
 .tile.grid .info{bottom:50px}
+/* ===== stacked matchup: two full-width photos ===== */
+#toast{top:calc(env(safe-area-inset-top) + 96px)!important;bottom:auto!important}
+.reveal{top:calc(env(safe-area-inset-top) + 146px)}
+.duo{display:flex;flex-direction:column;gap:8px}
+.stage{gap:8px;justify-content:flex-start;min-height:0}
+.duo .tile{aspect-ratio:auto;max-height:none;height:max(220px,calc((100dvh - 222px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2));border-radius:20px}
+.duo .acts,.duo .tile .more{display:none}
+.duo .info{left:12px;bottom:12px;right:110px}
+.duo .info b{font-size:13px}
+.duo .info{flex-direction:row;align-items:baseline;gap:6px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+.duo .info span{font-size:11px}
+.tile.grid .g-lead{cursor:pointer;display:block}
+.tile.grid .g-thumbs{left:12px;right:auto;bottom:34px}
+.tile.grid .info{bottom:12px}
+.duo .tile .ppick{position:absolute;display:block;width:auto;overflow:visible;right:12px;bottom:12px;z-index:4;height:42px;min-width:92px;padding:0 22px;border:0;border-radius:999px;background:#fff;color:#000;font:800 15px Inter,system-ui,sans-serif;box-shadow:0 6px 18px -6px #000c;cursor:pointer}
+.duo .tile .ppick:active{transform:scale(.95)}
+.duo .tile .ppick:disabled{opacity:.6}
+.duo .tile .tags{top:12px;left:12px}
+.duo .bars{left:12px;right:12px;top:8px}
 /* ===== computer view: app inside a phone frame ===== */
 #phone-cap{display:none}
 @media (min-width:700px) and (min-height:640px){
@@ -356,7 +375,7 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
   #screen::-webkit-scrollbar{display:none}
   #phone .app{min-height:var(--fh);padding-top:14px}
   #phone .stage{min-height:calc(var(--fh) - 200px)}
-  #phone .duo .tile{max-height:calc(var(--fh) - 290px)}
+  #phone .duo .tile{height:calc((var(--fh) - 222px) / 2)}
   #phone .tile.big{height:100%}
   #phone-cap{display:block;margin:0;color:#8E8E98;font-size:13px}
   #phone-cap b{color:#D4D4DA;font-weight:600}
@@ -699,7 +718,7 @@ function streakChip() {
 // ---------------- voting ----------------
 // Your pick stays on screen; the loser slides out and one new challenger comes in.
 let M = null;
-const NAMES = ['Left', 'Right'], COLORS = ['var(--left)', 'var(--right)'];
+const NAMES = ['Top', 'Bottom'], COLORS = ['var(--left)', 'var(--right)'];
 const champKey = () => 'swaipr-champ-' + me + '-' + curTag;
 const seenViews = new Set();
 function trackViews() {
@@ -741,8 +760,7 @@ async function goVote(roll) {
   const body = $('#vote-body');
   body.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><div class="brand" style="flex:1"><img src="icon.svg" alt="">Swaipr</div></div>
     <div class="cats">${catChips('data-vcat', curTag)}</div>
-    <div class="stage" aria-busy="true" aria-label="Finding a matchup"><div class="duo"><div class="side"><div class="tile skel"></div></div><div class="side"><div class="tile skel"></div></div></div>
-    <div class="picks"><div class="skel pill-skel"></div><div class="skel pill-skel"></div></div></div>`;
+    <div class="stage" aria-busy="true" aria-label="Finding a matchup"><div class="duo"><div class="side"><div class="tile skel"></div></div><div class="side"><div class="tile skel"></div></div></div></div>`;
   try {
     const saved = readChamp();
     let a = null, b = null;
@@ -808,10 +826,11 @@ function gridHTML(sd, i) {
   const img = p => `<img class="bg" src="${esc(url(p.path))}" alt="" aria-hidden="true"><img class="main" src="${esc(url(p.path))}" alt="">`;
   return `<section class="side ${sd.fresh ? 'fresh' : ''} ${champ ? 'champ' : ''}">
     <div class="tile grid" data-grid="${i}">
-      <button class="g-lead" data-open="${i}:0" aria-label="${NAMES[i]} set, best photo. Tap to see full screen">${lead ? img(lead) : ''}
+      <div class="g-lead" role="button" tabindex="0" data-open="${i}:0" aria-label="${NAMES[i]} set, best photo. Tap to see full screen">${lead ? img(lead) : ''}
         <div class="shade"></div>
         <div class="info"><b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'New challenger'}</b>${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
-      </button>
+      </div>
+      <button class="ppick" data-pick="${i}" aria-label="Pick the ${NAMES[i].toLowerCase()} one">Pick</button>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
       <button class="more" data-more="${i}" aria-label="More options">\u22EF</button>
       <div class="g-thumbs">${top.slice(1).map((p, k) => `<button data-open="${i}:${k + 1}" aria-label="Photo ${k + 2} of ${ps.length}">${img(p)}${extra > 0 && k === top.length - 2 ? `<span class="g-more">+${extra}</span>` : ''}</button>`).join('')}</div>
@@ -835,6 +854,7 @@ function sideHTML(sd, i, big) {
       <div class="bars" aria-hidden="true">${bars}</div>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
       <button class="more" data-more="${i}" aria-label="More options">\u22EF</button>
+      ${!big ? `<button class="ppick" data-pick="${i}" aria-label="Pick the ${NAMES[i].toLowerCase()} one">Pick</button>` : ''}
       ${big ? `<button class="vclose" data-close aria-label="Close">\u2715</button>
         <button class="vswap" data-swap="${1 - i}">See the other one \u21C4</button>
         <button class="btn vpick" data-pick="${i}">Pick this one</button>` : ''}
@@ -869,8 +889,7 @@ function renderVote() {
   if (M.focus !== null) {
     b.innerHTML = sideHTML(M.sides[M.focus], M.focus, true);
   } else {
-    b.innerHTML = `${head}<div class="stage"><div class="duo">${sideHTML(M.sides[0], 0)}${sideHTML(M.sides[1], 1)}</div>
-      <div class="picks"><button class="btn l" data-pick="0" aria-label="Pick left">${CHEV_L}Pick</button><button class="btn r" data-pick="1" aria-label="Pick right">Pick${CHEV_R}</button></div></div>
+    b.innerHTML = `${head}<div class="stage"><div class="duo">${sideHTML(M.sides[0], 0)}${sideHTML(M.sides[1], 1)}</div></div>
       ${!welcomeSeen() ? `<div class="coach" role="dialog" aria-label="Welcome"><div>
         <span class="beta">Beta \u00b7 friends only</span>
     <h1 style="font-size:34px;line-height:1.05">You're one of the first.</h1>
