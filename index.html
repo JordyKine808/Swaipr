@@ -864,7 +864,7 @@ function sideHTML(sd, i, big) {
       <div class="info"><b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : i === 0 ? 'Up first' : 'New challenger'}</b>${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
       <div class="acts">
         <button class="act ${on ? 'on' : ''}" data-like="${i}" aria-pressed="${on}" aria-label="Like this photo">${HEART_W(on)}</button>
-        <button class="act ${fired ? 'fired' : ''}" data-fire="${i}" aria-label="Give your Fire">${FIRE_W}</button>
+        ${M.fired ? '' : `<button class="act" data-fire="${i}" aria-label="Give your Fire">${FIRE_W}</button>`}
       </div>
     </div>
   </section>`;
