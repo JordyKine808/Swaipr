@@ -875,7 +875,7 @@ function gridHTML(sd, i) {
     <div class="tile grid" data-grid="${i}">
       <div class="g-lead" role="button" tabindex="0" data-open="${i}:0" aria-label="${NAMES[i]} set, best photo. Tap to see full screen">${lead ? img(lead) : ''}
         <div class="shade"></div>
-        <div class="info">${i === 0 ? `<button type="button" class="pname" data-prof-set="${sd.set.id}" aria-label="See ${esc(sd.name || 'their')} profile">${esc(sd.name || 'Someone')} <span aria-hidden="true">\u203A</span></button>` : `<span class="pname anon" title="Pick them and if they win, you'll find out">Who's this? \u{1F440}</span>`}${i === 0 ? `<b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'Defending'}</b>` : ''}${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
+        <div class="info">${i === 0 ? `<button type="button" class="pname" data-prof-set="${sd.set.id}" aria-label="See ${esc(sd.name || 'their')} profile">${esc(sd.name || 'Someone')} <span aria-hidden="true">\u203A</span></button>` : ''}${i === 0 ? `<b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'Defending'}</b>` : ''}${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
       </div>
       <button class="ppick" data-pick="${i}" aria-label="Pick the ${NAMES[i].toLowerCase()} one">Pick</button>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
@@ -905,7 +905,7 @@ function sideHTML(sd, i, big) {
       ${big ? `<button class="vclose" data-close aria-label="Close">\u2715</button>
         <button class="vswap" data-swap="${1 - i}">See the ${i === 0 ? 'challenger' : 'champ'} \u21C4</button>
         <button class="btn vpick" data-pick="${i}">Pick this one</button>` : ''}
-      <div class="info">${i === 0 ? `<button type="button" class="pname" data-prof-set="${sd.set.id}" aria-label="See ${esc(sd.name || 'their')} profile">${esc(sd.name || 'Someone')} <span aria-hidden="true">\u203A</span></button>` : `<span class="pname anon" title="Pick them and if they win, you'll find out">Who's this? \u{1F440}</span>`}${i === 0 ? `<b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'Defending'}</b>` : ''}${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
+      <div class="info">${i === 0 ? `<button type="button" class="pname" data-prof-set="${sd.set.id}" aria-label="See ${esc(sd.name || 'their')} profile">${esc(sd.name || 'Someone')} <span aria-hidden="true">\u203A</span></button>` : ''}${i === 0 ? `<b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'Defending'}</b>` : ''}${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
       <div class="acts">
         <button class="act ${on ? 'on' : ''}" data-like="${i}" aria-pressed="${on}" aria-label="Like this photo">${HEART_W(on)}</button>
         ${M.fired ? '' : `<button class="act" data-fire="${i}" aria-label="Give your Fire">${FIRE_W}</button>`}
@@ -969,7 +969,7 @@ function renderVote() {
         <button class="btn" id="b-welcome">Let's go</button></div></div>` : coachSeen() ? '' : `<div class="coach" role="dialog" aria-label="How to play"><div>
         <b style="font-size:18px">How to play</b>
         <span>\u{1F451} <b>Champ</b> on the left, <b>Challenger</b> on the right. Tap <b>Pick</b> on the one you like more</span>
-        <span>Tap a photo to see it full screen. Tap the Champ's name to see their page. The Challenger stays a mystery until they win \u{1F440}</span>
+        <span>Tap a photo to see it full screen. Tap the Champ's name to see their page. You find out who the Challenger is if they win</span>
         <span>Double-tap to like. Press and hold to give your 1 \u{1F525} Fire a day</span>
         <span>The winner stays. A new challenger comes in.</span>
         <button class="btn" id="b-coach">Got it</button></div></div>`}`;
