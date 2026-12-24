@@ -345,6 +345,13 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 .tile.grid .info{bottom:50px}
 #top-mode{grid-template-columns:repeat(3,1fr)}
 /* ===== two contenders side by side, one photo each ===== */
+.pname{display:inline-flex;align-items:center;gap:3px;max-width:100%;padding:0;margin:0 0 2px;border:0;background:none;color:#fff;font:800 15px Inter,system-ui,sans-serif;text-shadow:0 1px 6px rgba(0,0,0,.6);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto}
+.pname span{opacity:.7;font-weight:700}
+.info{pointer-events:none}
+.info .pname{pointer-events:auto}
+.duo.pair .info{flex-direction:column;align-items:flex-start;gap:1px}
+.tile.big .info{flex-direction:column;align-items:flex-start;gap:2px}
+.tile.big .pname{font-size:18px}
 .duo.pair{flex-direction:row;gap:6px}
 .duo.pair .side{flex:1;min-width:0}
 .duo.pair .tile{height:max(300px,calc(100dvh - 214px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));border-radius:18px}
@@ -772,15 +779,16 @@ const catChips = (attr, active) => CATS.map(c => `<button type="button" ${attr}=
 function saveChamp(id, kept) { try { id ? sessionStorage.setItem(champKey(), JSON.stringify({ id, kept })) : sessionStorage.removeItem(champKey()); } catch {} }
 function readChamp() { try { return JSON.parse(sessionStorage.getItem(champKey()) || 'null'); } catch { return null; } }
 async function loadSide(id) {
-  const [s, p] = await Promise.all([
+  const [s, p, pc] = await Promise.all([
     sb.from('sets').select('*').eq('id', id).maybeSingle(),
-    sb.from('photos').select('*').eq('set_id', id)
+    sb.from('photos').select('*').eq('set_id', id),
+    sb.rpc('profile_card', { p_set: id }).then(r => r, () => ({}))
   ]);
   if (s.error || p.error) throw (s.error || p.error);
   if (!s.data || s.data.status !== 'active') return null;
   const photos = orderPhotos(p.data || []);
   photos.forEach(ph => { const im = new Image(); im.src = url(ph.path); });
-  return { set: s.data, photos, idx: 0, kept: 0, fresh: true };
+  return { set: s.data, photos, idx: 0, kept: 0, fresh: true, name: (pc && pc.data && pc.data.name) || 'Someone' };
 }
 async function addLikes(sides) {
   const ids = sides.flatMap(s => s.photos.map(p => p.id));
@@ -866,7 +874,7 @@ function gridHTML(sd, i) {
     <div class="tile grid" data-grid="${i}">
       <div class="g-lead" role="button" tabindex="0" data-open="${i}:0" aria-label="${NAMES[i]} set, best photo. Tap to see full screen">${lead ? img(lead) : ''}
         <div class="shade"></div>
-        <div class="info">${i === 0 ? `<b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'Defending'}</b>` : ''}${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
+        <div class="info"><button type="button" class="pname" data-prof-set="${sd.set.id}" aria-label="See ${esc(sd.name || 'their')} profile">${esc(sd.name || 'Someone')} <span aria-hidden="true">\u203A</span></button>${i === 0 ? `<b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'Defending'}</b>` : ''}${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
       </div>
       <button class="ppick" data-pick="${i}" aria-label="Pick the ${NAMES[i].toLowerCase()} one">Pick</button>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
@@ -896,7 +904,7 @@ function sideHTML(sd, i, big) {
       ${big ? `<button class="vclose" data-close aria-label="Close">\u2715</button>
         <button class="vswap" data-swap="${1 - i}">See the ${i === 0 ? 'challenger' : 'champ'} \u21C4</button>
         <button class="btn vpick" data-pick="${i}">Pick this one</button>` : ''}
-      <div class="info">${i === 0 ? `<b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'Defending'}</b>` : ''}${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
+      <div class="info"><button type="button" class="pname" data-prof-set="${sd.set.id}" aria-label="See ${esc(sd.name || 'their')} profile">${esc(sd.name || 'Someone')} <span aria-hidden="true">\u203A</span></button>${i === 0 ? `<b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'Defending'}</b>` : ''}${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
       <div class="acts">
         <button class="act ${on ? 'on' : ''}" data-like="${i}" aria-pressed="${on}" aria-label="Like this photo">${HEART_W(on)}</button>
         ${M.fired ? '' : `<button class="act" data-fire="${i}" aria-label="Give your Fire">${FIRE_W}</button>`}
@@ -1080,7 +1088,6 @@ async function pick(i) {
     if (i === 1) M.sides.reverse();
     M.champ = 0; M.focus = null;
     saveChamp(win.set.id, win.kept);
-    reveal(win.set.id, win.set.streak);
     const { data: nid, error: e2 } = await sb.rpc('next_challenger', { p_champ: win.set.id });
     if (e2) throw e2;
     if (!nid) {
