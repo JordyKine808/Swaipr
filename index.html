@@ -343,6 +343,7 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 .tile.grid .g-thumbs img.main{object-fit:cover}
 .g-more{font-size:12px}
 .tile.grid .info{bottom:50px}
+#top-mode{grid-template-columns:repeat(3,1fr)}
 /* ===== stacked matchup: two full-width photos ===== */
 .duo .tile img.main,.tile.grid .g-lead img.main{object-fit:contain;object-position:50% 50%}
 body.on-vote #toast{top:calc(env(safe-area-inset-top) + 96px)!important;bottom:auto!important}
@@ -443,7 +444,7 @@ body.on-vote #toast{top:calc(env(safe-area-inset-top) + 96px)!important;bottom:a
     <button class="round" id="b-top-refresh" aria-label="Refresh leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
   </header>
   <div class="chips" id="top-cats"></div>
-  <div class="seg" id="top-mode"><button type="button" data-mode="sets" aria-pressed="true">Top sets</button><button type="button" data-mode="photos" aria-pressed="false">Top photos</button></div>
+  <div class="seg" id="top-mode"><button type="button" data-mode="sets" aria-pressed="true">Top sets</button><button type="button" data-mode="photos" aria-pressed="false">Top photos</button><button type="button" data-mode="fire" aria-pressed="false">Most 🔥</button></div>
   <div class="seg three" id="top-g"><button type="button" data-tg="">Everyone</button><button type="button" data-tg="w">Women</button><button type="button" data-tg="m">Men</button></div>
   <div id="top-body"></div>
   <button class="btn ghost" data-invite>Invite friends to Swaipr</button>
@@ -1236,7 +1237,7 @@ async function goTop() {
   show('top');
   if (!topTag) topTag = curTag;
   $('#top-title').textContent = 'Top #' + topTag;
-  $('#top-sub').textContent = topMode === 'sets' ? 'Sets ranked by current win streak' : 'Single photos ranked by like rate';
+  $('#top-sub').textContent = topMode === 'sets' ? 'Sets ranked by current win streak' : topMode === 'fire' ? 'Photos that got the most 🔥 Fire' : 'Single photos ranked by like rate';
   $('#top-cats').innerHTML = catChips('data-tcat', topTag);
   $('#top-cats').querySelectorAll('[data-tcat]').forEach(el => el.onclick = () => { topTag = el.dataset.tcat; goTop(); });
   $('#top-g').querySelectorAll('[data-tg]').forEach(el => { el.setAttribute('aria-pressed', el.dataset.tg === topG); el.onclick = () => { topG = el.dataset.tg; goTop(); }; });
@@ -1254,6 +1255,16 @@ async function goTop() {
         <div class="who"><b>${esc(r.name)}${badges(r)}</b><span>Best run ${r.best_run} \u00b7 ${r.wins}\u2013${r.losses}</span></div>
         <span class="st" aria-label="${r.streak}-win streak">${r.streak}</span>
       </div>`).join('') + '<p class="muted" style="font-size:12px;margin:8px 0 0">Big number = current win streak. It resets when a set loses.</p>';
+  } else if (topMode === 'fire') {
+    const { data, error } = await sb.rpc('top_fire', { p_tag: topTag, p_gender: topG || null });
+    if (error) { body.innerHTML = `<p class="muted">${esc(errMsg(error))}</p>`; return; }
+    if (!data || !data.length) { body.innerHTML = `<p class="muted">No 🔥 given in #${esc(topTag)} yet. Hold a full-screen photo to give yours.</p>`; return; }
+    body.innerHTML = data.map((r, n) => `<div class="top photo ${r.is_me ? 'me' : ''}" role="button" tabindex="0" data-prof-photo="${r.photo_id}">
+        <span class="rk">${n + 1}</span>
+        <img src="${esc(url(r.path))}" alt="" loading="lazy">
+        <div class="who"><b>${esc(r.name)}${badges(r)}</b><span>${r.likes} like${r.likes === 1 ? '' : 's'} from ${r.views} views</span></div>
+        <span class="st" aria-label="${r.fires} Fire">🔥 ${r.fires}</span>
+      </div>`).join('') + '<p class="muted" style="font-size:12px;margin:8px 0 0">Everyone gets 1 🔥 a day in each category. These photos got the most.</p>';
   } else {
     const { data, error } = await sb.rpc('top_photos', { p_tag: topTag, p_gender: topG || null });
     if (error) { body.innerHTML = `<p class="muted">${esc(errMsg(error))}</p>`; return; }
