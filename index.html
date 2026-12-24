@@ -336,17 +336,15 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 .info span{font-size:10px}
 .stage{gap:10px}
 .duo .tile{aspect-ratio:9/16;height:auto;max-height:calc(100dvh - 236px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-.duo .tile img.bg{display:none}
-.duo .tile img.main{object-fit:cover;object-position:50% 30%}
 .tile.grid{display:block}
 .tile.grid .g-lead{position:absolute;inset:0;height:100%}
-.tile.grid .g-lead img.main{object-fit:cover;object-position:50% 30%}
 .tile.grid .g-thumbs{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:4px;z-index:2}
 .tile.grid .g-thumbs button{width:36px;height:36px;aspect-ratio:auto;border-radius:8px;box-shadow:0 0 0 1.5px rgba(255,255,255,.85);flex:none}
 .tile.grid .g-thumbs img.main{object-fit:cover}
 .g-more{font-size:12px}
 .tile.grid .info{bottom:50px}
 /* ===== stacked matchup: two full-width photos ===== */
+.duo .tile img.main,.tile.grid .g-lead img.main{object-fit:contain;object-position:50% 50%}
 body.on-vote #toast{top:calc(env(safe-area-inset-top) + 96px)!important;bottom:auto!important}
 .sheet{z-index:70}
 .coach{z-index:75}
@@ -833,7 +831,7 @@ function gridHTML(sd, i) {
     <div class="tile grid" data-grid="${i}">
       <div class="g-lead" role="button" tabindex="0" data-open="${i}:0" aria-label="${NAMES[i]} set, best photo. Tap to see full screen">${lead ? img(lead) : ''}
         <div class="shade"></div>
-        <div class="info"><b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'New challenger'}</b>${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
+        <div class="info"><b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : i === 0 ? 'Up first' : 'New challenger'}</b>${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
       </div>
       <button class="ppick" data-pick="${i}" aria-label="Pick the ${NAMES[i].toLowerCase()} one">Pick</button>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
@@ -863,7 +861,7 @@ function sideHTML(sd, i, big) {
       ${big ? `<button class="vclose" data-close aria-label="Close">\u2715</button>
         <button class="vswap" data-swap="${1 - i}">See the other one \u21C4</button>
         <button class="btn vpick" data-pick="${i}">Pick this one</button>` : ''}
-      <div class="info"><b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'New challenger'}</b>${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
+      <div class="info"><b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : i === 0 ? 'Up first' : 'New challenger'}</b>${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
       <div class="acts">
         <button class="act ${on ? 'on' : ''}" data-like="${i}" aria-pressed="${on}" aria-label="Like this photo">${HEART_W(on)}</button>
         <button class="act ${fired ? 'fired' : ''}" data-fire="${i}" aria-label="Give your Fire">${FIRE_W}</button>
