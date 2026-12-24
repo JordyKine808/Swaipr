@@ -232,7 +232,7 @@ nav.tabs svg{width:24px;height:24px}
 .g-more{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:16px}
 .tile.grid button:active{opacity:.85}
 /* ===== fullscreen viewer ===== */
-.tile.big{position:fixed;inset:0;z-index:50;border-radius:0;height:100dvh;aspect-ratio:auto;background:#000;box-shadow:none!important;animation:vin .18s ease-out}
+.tile.big{touch-action:none;position:fixed;inset:0;z-index:50;border-radius:0;height:100dvh;aspect-ratio:auto;background:#000;box-shadow:none!important;animation:vin .18s ease-out}
 @keyframes vin{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 .tile.big img.main{object-fit:contain}
 .tile.big .shade.top{height:18%}
@@ -308,7 +308,7 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 .top.me{background:#12182E}
 .badge{background:#1F1F25}
 .since{background:#0D1F16;color:#A7F3D0;border:1px solid #14532D}
-.dstreak{background:#24160E;color:#FFB38A}
+.dstreak{background:#16161C;color:#E7E7EE;border:1px solid #2A2A33}
 .dstreak.warn{background:#2E2608;color:#FDE68A}
 .dstreak.off{background:#141418}
 .chips button,.cats button,.tagopts button,.showchip{background:#121216;border-color:#26262E;color:#E5E5EA}
@@ -345,6 +345,7 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 .tile.grid .info{bottom:50px}
 #top-mode{grid-template-columns:repeat(3,1fr)}
 /* ===== two contenders side by side, one photo each ===== */
+.likedb{position:absolute;top:14px;right:10px;z-index:3;width:26px;height:26px;display:grid;place-items:center;border-radius:999px;background:rgba(0,0,0,.45);color:#FF3B5C;font-size:15px;line-height:1}
 .pname{display:inline-flex;align-items:center;gap:3px;max-width:100%;padding:0;margin:0 0 2px;border:0;background:none;color:#fff;font:800 15px Inter,system-ui,sans-serif;text-shadow:0 1px 6px rgba(0,0,0,.6);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto}
 .pname span{opacity:.7;font-weight:700}
 .info{pointer-events:none}
@@ -751,11 +752,11 @@ async function loadFire() {
   const { data } = await sb.rpc('my_fire', { p_tag: tag, p_day: localDay() });
   if (M && M.tag === tag) { M.fired = data || null; M.fireDay = localDay(); }
 }
-const FLAME = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 8 0 1.4 1 2.5 2.3 2.5 1.6 0 2.4-1.4 2.2-3.3C17.6 11 19 13.4 19 16a7 7 0 0 1-14 0c0-4.4 3.2-6.6 4.6-9.3C10.5 5 11.3 3.6 12 2z"/></svg>';
+const FLAME = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M9 15.5l2 2 4-4"/></svg>'; // calendar check: the voting streak (not Fire)
 function streakMini() {
   if (!dayStreak || !dayStreak.days) return '';
   const { days, today } = dayStreak;
-  return `<span class="dstreak ${today ? '' : 'warn'}" title="${days}-day voting streak${today ? '' : '. Vote today to keep it'}" aria-label="${days}-day voting streak">${FLAME}${days}</span>`;
+  return `<span class="dstreak ${today ? '' : 'warn'}" title="${days}-day voting streak${today ? '' : '. Vote today to keep it'}" aria-label="${days}-day voting streak">${FLAME}${days}-day streak</span>`;
 }
 function streakChip() {
   if (!dayStreak) return '';
@@ -901,6 +902,7 @@ function sideHTML(sd, i, big) {
       ${ph ? `<img class="bg" src="${esc(url(ph.path))}" alt="" aria-hidden="true"><img class="main" src="${esc(url(ph.path))}" alt="">` : ''}
       <div class="shade top"></div><div class="shade"></div>
       <div class="bars" aria-hidden="true">${bars}</div>
+      ${!big && on ? '<span class="likedb" aria-label="You liked this">\u2665\uFE0E</span>' : ''}
       <span class="role ${i === 0 ? 'champ' : ''}">${i === 0 ? '\u{1F451} Champ' : 'Challenger'}</span>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
       <button class="more" data-more="${i}" aria-label="More options">\u22EF</button>
@@ -911,7 +913,7 @@ function sideHTML(sd, i, big) {
       <div class="info">${i === 0 ? `<button type="button" class="pname" data-prof-set="${sd.set.id}" aria-label="See ${esc(sd.name || 'their')} profile">${esc(sd.name || 'Someone')} <span aria-hidden="true">\u203A</span></button>` : ''}${i === 0 ? `<b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'Defending'}</b>` : ''}${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
       <div class="acts">
         <button class="act ${on ? 'on' : ''}" data-like="${i}" aria-pressed="${on}" aria-label="Like this photo">${HEART_W(on)}</button>
-        ${M.fired ? '' : `<button class="act" data-fire="${i}" aria-label="Give your Fire">${FIRE_W}</button>`}
+        ${!M.fired ? `<button class="act" data-fire="${i}" aria-label="Give your Fire">${FIRE_W}</button>` : UNFIRE && fired ? `<button class="act fired" data-unfire="${i}" aria-label="Take back your Fire">${FIRE_W}</button>` : ''}
       </div>
     </div>
   </section>`;
@@ -931,7 +933,7 @@ function soloHTML(i) {
       <div class="info"><b>${label}</b>${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
       <div class="acts">
         <button class="act ${on ? 'on' : ''}" data-like="${i}" aria-pressed="${on}" aria-label="Like this photo">${HEART_W(on)}</button>
-        ${M.fired ? '' : `<button class="act" data-fire="${i}" aria-label="Give your Fire">${FIRE_W}</button>`}
+        ${!M.fired ? `<button class="act" data-fire="${i}" aria-label="Give your Fire">${FIRE_W}</button>` : UNFIRE && fired ? `<button class="act fired" data-unfire="${i}" aria-label="Take back your Fire">${FIRE_W}</button>` : ''}
       </div>
       ${both ? `<button class="btn vpick" data-pick="${i}">Pick this one</button>` : `<button class="btn vpick next" data-swap="${1 - i}">See the other one \u2192</button>`}
     </div>`;
@@ -981,7 +983,7 @@ function renderVote() {
   bindVote();
   trackViews();
 }
-let lastTap = { t: 0, i: -1 }, tapTimer = null;
+let lastTap = { t: 0, i: -1 }, tapTimer = null, tapGuard = 0;
 function burst(el) {
   const h = document.createElement('div'); h.className = 'burst';
   h.innerHTML = '<svg viewBox="0 0 24 24" width="96" height="96" fill="#E0245E" stroke="#fff" stroke-width="1"><path d="M12 20s-7-4.4-9-8.7C1.6 8.1 3.6 4.5 7.1 4.5c2 0 3.4 1.1 4.9 2.8 1.5-1.7 2.9-2.8 4.9-2.8 3.5 0 5.5 3.6 4.1 6.8C19 15.6 12 20 12 20z"/></svg>';
@@ -999,14 +1001,23 @@ function fireBurst(el) {
 async function fire(i, el) {
   const ph = M.sides[i].photos[M.sides[i].idx]; if (!ph || M.busy) return;
   if (M.fireDay !== localDay()) await loadFire();
-  if (M.fired) return toast(M.fired === ph.id ? 'You already gave this photo your \u{1F525} today.' : `You used your \u{1F525} in #${M.tag} today. You get a new one tomorrow.`);
+  if (M.fired) return toast(M.fired === ph.id ? (UNFIRE ? 'This photo has your \u{1F525}. Tap the lit \u{1F525} to take it back.' : 'You already gave this photo your \u{1F525} today.') : `You used your \u{1F525} in #${M.tag} today.${UNFIRE ? ' Take it back from that photo to move it.' : ' You get a new one tomorrow.'}`);
   if (navigator.vibrate) navigator.vibrate(30);
   if (el) fireBurst(el);
   M.fired = ph.id; M.liked.add(ph.id);
   setTimeout(() => { if (M && !M.busy) renderVote(); }, 1100);
   const { error } = await sb.rpc('give_fire', { p_photo: ph.id, p_day: localDay() });
   if (error) { if (M) { M.fired = null; await loadFire(); renderVote(); } return toast(errMsg(error)); }
-  toast(`\u{1F525} Fire sent! You get a new one in #${M.tag} tomorrow.`);
+  toast(UNFIRE ? '\u{1F525} Fire sent! Tap the \u{1F525} again to take it back.' : `\u{1F525} Fire sent! You get a new one in #${M.tag} tomorrow.`);
+}
+const UNFIRE = false; // turns on once take_back_fire is in the database
+async function takeBackFire(i) {
+  const ph = M.sides[i].photos[M.sides[i].idx]; if (!ph || M.busy || M.fired !== ph.id) return;
+  if (navigator.vibrate) navigator.vibrate(12);
+  M.fired = null; renderVote();
+  const { error } = await sb.rpc('take_back_fire', { p_photo: ph.id, p_day: localDay() });
+  if (error) { if (M) { await loadFire(); renderVote(); } return toast(errMsg(error)); }
+  toast(`Fire taken back. You can give it to another photo in #${M.tag} today.`);
 }
 function step(i, d) { const sd = M.sides[i]; const n = sd.photos.length; if (!n) return; sd.idx = (sd.idx + d + n) % n; renderVote(); }
 function bindVote() {
@@ -1016,6 +1027,7 @@ function bindVote() {
   b.querySelectorAll('[data-like]').forEach(el => el.onclick = e => { e.stopPropagation(); like(+el.dataset.like); });
   b.querySelectorAll('[data-fire]').forEach(el => el.onclick = e => (e.stopPropagation(), fire(+el.dataset.fire, b.querySelector(`[data-tile="${el.dataset.fire}"]`))));
   b.querySelectorAll('[data-pick]').forEach(el => el.onclick = () => pick(+el.dataset.pick));
+  b.querySelectorAll('[data-unfire]').forEach(el => el.onclick = e => { e.stopPropagation(); takeBackFire(+el.dataset.unfire); });
   b.querySelectorAll('[data-open]').forEach(el => el.onclick = e => {
     e.stopPropagation(); if (M.busy) return;
     const [i, k] = el.dataset.open.split(':').map(Number);
@@ -1032,28 +1044,46 @@ function bindVote() {
       x0 = e.clientX; y0 = e.clientY; swiped = false; held = false; clearTimeout(holdT);
       holdT = setTimeout(() => { held = true; x0 = null; fire(i, el); }, 550);
     });
-    el.addEventListener('pointermove', e => { if (x0 !== null && Math.hypot(e.clientX - x0, e.clientY - y0) > 12) clearTimeout(holdT); });
-    el.addEventListener('pointercancel', () => { clearTimeout(holdT); x0 = null; });
+    const unDrag = () => { if (el.style.transform) { el.style.transition = 'transform .2s ease, opacity .2s ease'; el.style.transform = ''; el.style.opacity = ''; } };
+    el.addEventListener('pointermove', e => {
+      if (x0 === null) return;
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      if (Math.hypot(dx, dy) > 12) clearTimeout(holdT);
+      // Full screen: the photo follows your finger down, like Instagram.
+      if (M.focus !== null && dy > 10 && dy > Math.abs(dx)) {
+        el.style.transition = 'none';
+        el.style.transform = `translateY(${dy}px) scale(${Math.max(0.86, 1 - dy / 1400)})`;
+        el.style.opacity = String(Math.max(0.55, 1 - dy / 700));
+      }
+    });
+    el.addEventListener('pointercancel', () => { clearTimeout(holdT); x0 = null; unDrag(); });
     el.addEventListener('pointerup', e => {
       clearTimeout(holdT);
-      if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
-      if (Math.abs(dx) > 35) { swiped = true; if (!M.busy) step(i, dx < 0 ? 1 : -1); }
+      if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+      if (M.focus !== null && dy > 90 && dy > Math.abs(dx)) { swiped = true; tapGuard = Date.now() + 450; M.focus = null; renderVote(); return; }
+      unDrag();
+      if (Math.abs(dx) > 35 && Math.abs(dx) >= Math.abs(dy)) { swiped = true; if (!M.busy) step(i, dx < 0 ? 1 : -1); }
+      else if (Math.abs(dy) > 25) swiped = true; // a drag up or down is not a tap
     });
     el.addEventListener('click', e => {
       if (e.target.closest('button')) return;
       if (held) { held = false; return; }
+      if (Date.now() < tapGuard) return;
       const r = el.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width;
       if (swiped) { swiped = false; return; }
-      // Edges flip right away (fast tapping never likes). Double-tap in the middle likes.
-      if (M.focus === null) { clearTimeout(tapTimer); lastTap = { t: 0, i: -1 }; if (!M.busy) { M.focus = i; renderVote(); } return; }
-      if (fx < 0.3 || fx > 0.7) { clearTimeout(tapTimer); lastTap = { t: 0, i: -1 }; if (!M.busy) step(i, fx < 0.3 ? -1 : 1); return; }
+      const full = M.focus !== null;
+      // Full screen: edges flip right away (fast tapping never likes).
+      if (full && (fx < 0.3 || fx > 0.7)) { clearTimeout(tapTimer); lastTap = { t: 0, i: -1 }; if (!M.busy) step(i, fx < 0.3 ? -1 : 1); return; }
+      // Double-tap likes, side by side or full screen.
       const now = Date.now();
       if (now - lastTap.t < 320 && lastTap.i === i) {
         clearTimeout(tapTimer); lastTap = { t: 0, i: -1 };
         doubleLike(i, el); return;
       }
       lastTap = { t: now, i };
-      tapTimer = setTimeout(() => {}, 280);
+      clearTimeout(tapTimer);
+      // Side by side: one tap (not two) opens the photo full screen.
+      tapTimer = setTimeout(() => { lastTap = { t: 0, i: -1 }; if (!M || M.busy || full || M.focus !== null) return; M.focus = i; renderVote(); }, 300);
     });
   });
 }
@@ -1075,7 +1105,7 @@ async function countVote() {
   setTimeout(() => { if (view === 'vote') $('#nudge-sheet').hidden = false; }, 700);
 }
 async function pick(i) {
-  if (!M || M.busy) return; M.busy = true;
+  if (!M || M.busy || Date.now() < tapGuard) return; M.busy = true;
   const win = M.sides[i], lose = M.sides[1 - i];
   b_disable();
   try { navigator.vibrate && navigator.vibrate(12); } catch {}
@@ -1228,7 +1258,7 @@ async function loadLobby() {
         if (bits.length) since = `<div class="since">Since your last visit: ${bits.join(' \u00b7 ')}</div>`;
       }
       await loadDayStreak();
-      const ds = dayStreak && dayStreak.days ? `<div class="since" style="background:#24160E;color:#FFB38A;border-color:#4A2A16">${FLAME} <b>${dayStreak.days}-day</b> voting streak${dayStreak.today ? '. Nice.' : '. Vote today to keep it.'}</div>` : '';
+      const ds = dayStreak && dayStreak.days ? `<div class="since" style="background:#16161C;color:#E7E7EE;border-color:#2A2A33">${FLAME} <b>${dayStreak.days}-day</b> voting streak${dayStreak.today ? '. Nice.' : '. Vote today to keep it.'}</div>` : '';
       body.innerHTML = since + ds + parts.join('') + `<button class="btn ghost" data-invite>Invite friends to vote</button><button class="btn ghost" id="b-lobby-new">Edit photos and categories</button><button class="btn ghost" data-feedback>Send feedback</button>`;
       $('#b-lobby-new').onclick = goPost;
       body.querySelectorAll('[data-edit]').forEach(el => el.onclick = goPost);
