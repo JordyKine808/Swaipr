@@ -344,6 +344,21 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 .g-more{font-size:12px}
 .tile.grid .info{bottom:50px}
 #top-mode{grid-template-columns:repeat(3,1fr)}
+/* ===== two contenders side by side, one photo each ===== */
+.duo.pair{flex-direction:row;gap:6px}
+.duo.pair .side{flex:1;min-width:0}
+.duo.pair .tile{height:max(300px,calc(100dvh - 214px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));border-radius:18px}
+.duo.pair .tile img.main{object-fit:cover;object-position:50% 35%}
+.duo.pair .tile img.bg{display:none}
+.duo.pair .more,.duo.pair .acts,.duo.pair .bars,.tile.big .bars{display:none}
+.role{position:absolute;top:10px;left:10px;z-index:3;height:26px;line-height:26px;padding:0 10px;border-radius:999px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font:700 12px Inter,system-ui,sans-serif}
+.role.champ{background:#FFD54A;color:#000}
+.tile.big .role{top:calc(env(safe-area-inset-top) + 70px);left:14px;height:30px;line-height:30px;font-size:14px}
+.tile.big .tags{top:calc(env(safe-area-inset-top) + 110px)}
+.duo.pair .tags{top:42px;left:10px}
+.duo.pair .info{left:10px;right:10px;bottom:62px;white-space:normal;flex-wrap:wrap}
+.duo.pair .info b{font-size:13px}
+.duo.pair .tile .ppick{left:8px;right:8px;bottom:8px;width:auto;min-width:0}
 /* ===== one person at a time ===== */
 .solo{position:relative}
 .tile.solo{position:relative;width:100%;height:max(340px,calc(100dvh - 214px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:none;aspect-ratio:auto;border-radius:22px;overflow:hidden;background:#000}
@@ -397,6 +412,7 @@ body.on-vote #toast{bottom:calc(env(safe-area-inset-bottom) + 158px)!important;t
   #phone .stage{min-height:calc(var(--fh) - 200px)}
   #phone .duo .tile{height:calc((var(--fh) - 222px) / 2)}
   #phone .tile.solo{height:calc(var(--fh) - 214px)}
+  #phone .duo.pair .tile{height:calc(var(--fh) - 214px)}
   #phone .tile.big{height:100%}
   #phone-cap{display:block;margin:0;color:#8E8E98;font-size:13px}
   #phone-cap b{color:#D4D4DA;font-weight:600}
@@ -782,7 +798,7 @@ async function goVote(roll) {
   const body = $('#vote-body');
   body.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><div class="brand" style="flex:1"><img src="icon.svg" alt="">Swaipr</div></div>
     <div class="cats">${catChips('data-vcat', curTag)}</div>
-    <div class="solo" aria-busy="true" aria-label="Finding a matchup"><div class="tile solo skel"></div></div>`;
+    <div class="stage" aria-busy="true" aria-label="Finding a matchup"><div class="duo pair"><div class="side"><div class="tile skel"></div></div><div class="side"><div class="tile skel"></div></div></div></div>`;
   try {
     const saved = readChamp();
     let a = null, b = null;
@@ -850,7 +866,7 @@ function gridHTML(sd, i) {
     <div class="tile grid" data-grid="${i}">
       <div class="g-lead" role="button" tabindex="0" data-open="${i}:0" aria-label="${NAMES[i]} set, best photo. Tap to see full screen">${lead ? img(lead) : ''}
         <div class="shade"></div>
-        <div class="info"><b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : i === 0 ? 'Up first' : 'New challenger'}</b>${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
+        <div class="info">${i === 0 ? `<b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'Defending'}</b>` : ''}${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
       </div>
       <button class="ppick" data-pick="${i}" aria-label="Pick the ${NAMES[i].toLowerCase()} one">Pick</button>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
@@ -860,9 +876,8 @@ function gridHTML(sd, i) {
   </section>`;
 }
 function sideHTML(sd, i, big) {
-  // The one who stayed shows one photo; a new challenger comes in as a grid of its best photos.
-  if (!big && !(M.champ === i && sd.kept > 0)) return gridHTML(sd, i);
-  const ph = sd.photos[sd.idx]; const on = ph && M.liked.has(ph.id);
+  // One photo per person. The champ is always on the left (side 0).
+  const ph = sd.photos[sd.idx] || sd.photos[0]; const on = ph && M.liked.has(ph.id);
   const bars = sd.photos.map((_, j) => `<i class="${j <= sd.idx ? 'on' : ''}"></i>`).join('');
   const champ = M.champ === i && sd.kept > 0;
   const fired = ph && M.fired === ph.id;
@@ -874,13 +889,14 @@ function sideHTML(sd, i, big) {
       ${ph ? `<img class="bg" src="${esc(url(ph.path))}" alt="" aria-hidden="true"><img class="main" src="${esc(url(ph.path))}" alt="">` : ''}
       <div class="shade top"></div><div class="shade"></div>
       <div class="bars" aria-hidden="true">${bars}</div>
+      <span class="role ${i === 0 ? 'champ' : ''}">${i === 0 ? '\u{1F451} Champ' : 'Challenger'}</span>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
       <button class="more" data-more="${i}" aria-label="More options">\u22EF</button>
-      ${!big ? `<button class="ppick" data-pick="${i}" aria-label="Pick the ${NAMES[i].toLowerCase()} one">Pick</button>` : ''}
+      ${!big ? `<button class="ppick" data-pick="${i}" aria-label="Pick the ${i === 0 ? 'champ' : 'challenger'}">Pick</button>` : ''}
       ${big ? `<button class="vclose" data-close aria-label="Close">\u2715</button>
-        <button class="vswap" data-swap="${1 - i}">See the other one \u21C4</button>
+        <button class="vswap" data-swap="${1 - i}">See the ${i === 0 ? 'challenger' : 'champ'} \u21C4</button>
         <button class="btn vpick" data-pick="${i}">Pick this one</button>` : ''}
-      <div class="info"><b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : i === 0 ? 'Up first' : 'New challenger'}</b>${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
+      <div class="info">${i === 0 ? `<b>${sd.set.streak > 0 ? `${sd.set.streak} win${sd.set.streak === 1 ? '' : 's'} in a row` : 'Defending'}</b>` : ''}${sd.set.is_sample ? '<span>Sample</span>' : ''}</div>
       <div class="acts">
         <button class="act ${on ? 'on' : ''}" data-like="${i}" aria-pressed="${on}" aria-label="Like this photo">${HEART_W(on)}</button>
         ${M.fired ? '' : `<button class="act" data-fire="${i}" aria-label="Give your Fire">${FIRE_W}</button>`}
@@ -928,14 +944,10 @@ function renderVote() {
   const b = $('#vote-body');
   const head = `<div style="display:flex;align-items:center;gap:8px"><div class="brand" style="flex:1"><img src="icon.svg" alt="">Swaipr</div>${streakMini()}${showChip()}</div>
     <div class="cats">${catChips('data-vcat', M.tag)}</div>`;
-  if (M.focus === null || !M.seen) {
-    // New matchup: show the new challenger first. The one who stayed counts as already seen.
-    M.focus = M.champ !== null ? 1 - M.champ : 0;
-    M.seen = new Set([M.focus]); if (M.champ !== null) M.seen.add(M.champ);
-  }
-  M.seen.add(M.focus);
-  {
-    b.innerHTML = `${head}<div class="solo">${soloHTML(M.focus)}</div>
+  if (M.focus !== null) {
+    b.innerHTML = sideHTML(M.sides[M.focus], M.focus, true);
+  } else {
+    b.innerHTML = `${head}<div class="stage"><div class="duo pair">${sideHTML(M.sides[0], 0)}${sideHTML(M.sides[1], 1)}</div></div>
       ${!welcomeSeen() ? `<div class="coach" role="dialog" aria-label="Welcome"><div>
         <span class="beta">Beta \u00b7 friends only</span>
     <h1 style="font-size:34px;line-height:1.05">You're one of the first.</h1>
@@ -947,8 +959,8 @@ function renderVote() {
     <p class="muted" style="font-size:13px;margin:0">It's a test, so things might break or reset. Photos marked Sample are stand-ins until more people join. Mahalo for helping. \u2014 Jordy</p>
         <button class="btn" id="b-welcome">Let's go</button></div></div>` : coachSeen() ? '' : `<div class="coach" role="dialog" aria-label="How to play"><div>
         <b style="font-size:18px">How to play</b>
-        <span>Two people, one photo each. <b>Tap or swipe</b> the photo to see the other one</span>
-        <span>Seen both? Tap <b>Pick this one</b> on the one you like more</span>
+        <span>\u{1F451} <b>Champ</b> on the left, <b>Challenger</b> on the right. Tap <b>Pick</b> on the one you like more</span>
+        <span>Tap a photo to see it full screen</span>
         <span>Double-tap to like. Press and hold to give your 1 \u{1F525} Fire a day</span>
         <span>The winner stays. A new challenger comes in.</span>
         <button class="btn" id="b-coach">Got it</button></div></div>`}`;
@@ -1013,7 +1025,7 @@ function bindVote() {
     el.addEventListener('pointerup', e => {
       clearTimeout(holdT);
       if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
-      if (Math.abs(dx) > 35) { swiped = true; if (!M.busy) { M.focus = 1 - i; renderVote(); } }
+      if (Math.abs(dx) > 35) { swiped = true; if (!M.busy && M.focus !== null) { M.focus = 1 - i; renderVote(); } }
     });
     el.addEventListener('click', e => {
       if (e.target.closest('button')) return;
@@ -1021,6 +1033,7 @@ function bindVote() {
       const r = el.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width;
       if (swiped) { swiped = false; return; }
       // Edges flip right away (fast tapping never likes). Double-tap in the middle likes.
+      if (M.focus === null) { clearTimeout(tapTimer); lastTap = { t: 0, i: -1 }; if (!M.busy) { M.focus = i; renderVote(); } return; }
       if (fx < 0.3 || fx > 0.7) { clearTimeout(tapTimer); lastTap = { t: 0, i: -1 }; if (!M.busy) { M.focus = 1 - i; renderVote(); } return; }
       const now = Date.now();
       if (now - lastTap.t < 320 && lastTap.i === i) {
@@ -1028,7 +1041,7 @@ function bindVote() {
         doubleLike(i, el); return;
       }
       lastTap = { t: now, i };
-      tapTimer = setTimeout(() => { if (!M || M.busy) return; M.focus = 1 - i; renderVote(); }, 280);
+      tapTimer = setTimeout(() => {}, 280);
     });
   });
 }
@@ -1064,7 +1077,8 @@ async function pick(i) {
     if (dayStreak && !dayStreak.today) { dayStreak = { days: dayStreak.days + 1, today: true }; toast(dayStreak.days > 1 ? `${dayStreak.days}-day voting streak!` : 'Voting streak started!'); }
     else if (!dayStreak) loadDayStreak();
     win.kept = (M.champ === i ? win.kept : 0) + 1;
-    M.champ = i; M.focus = null; M.seen = null;
+    if (i === 1) M.sides.reverse();
+    M.champ = 0; M.focus = null;
     saveChamp(win.set.id, win.kept);
     reveal(win.set.id, win.set.streak);
     const { data: nid, error: e2 } = await sb.rpc('next_challenger', { p_champ: win.set.id });
@@ -1074,7 +1088,7 @@ async function pick(i) {
     }
     const nb = await loadSide(nid);
     if (!nb) { M.busy = false; return pick_refresh(); }
-    M.sides[1 - i] = nb;
+    M.sides[1] = nb;
     await addLikes([nb]);
     M.busy = false;
     renderVote();
