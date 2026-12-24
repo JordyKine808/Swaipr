@@ -1010,7 +1010,7 @@ async function fire(i, el) {
   if (error) { if (M) { M.fired = null; await loadFire(); renderVote(); } return toast(errMsg(error)); }
   toast(UNFIRE ? '\u{1F525} Fire sent! Tap the \u{1F525} again to take it back.' : `\u{1F525} Fire sent! You get a new one in #${M.tag} tomorrow.`);
 }
-const UNFIRE = false; // turns on once take_back_fire is in the database
+const UNFIRE = true; // take back your Fire (take_back_fire)
 async function takeBackFire(i) {
   const ph = M.sides[i].photos[M.sides[i].idx]; if (!ph || M.busy || M.fired !== ph.id) return;
   if (navigator.vibrate) navigator.vibrate(12);
