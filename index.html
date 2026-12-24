@@ -351,7 +351,7 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 .duo.pair .tile img.main{object-fit:cover;object-position:50% 35%}
 .duo.pair .tile img.bg{display:none}
 .duo.pair .more,.duo.pair .acts,.duo.pair .bars,.tile.big .bars{display:none}
-.role{position:absolute;top:10px;left:10px;z-index:3;height:26px;line-height:26px;padding:0 10px;border-radius:999px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font:700 12px Inter,system-ui,sans-serif}
+.role{position:absolute;top:10px;left:10px;z-index:3;height:26px;display:inline-flex;align-items:center;gap:4px;padding:0 10px;border-radius:999px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font:700 12px Inter,system-ui,sans-serif}
 .role.champ{background:#FFD54A;color:#000}
 .tile.big .role{top:calc(env(safe-area-inset-top) + 70px);left:14px;height:30px;line-height:30px;font-size:14px}
 .tile.big .tags{top:calc(env(safe-area-inset-top) + 110px)}
@@ -885,7 +885,7 @@ function sideHTML(sd, i, big) {
     ph && isNew(ph) && showNew(sd.photos) ? '<span class="newb">New</span>' : '',
     fired ? '<span class="firedb">\u{1F525} Your Fire</span>' : ''].join('');
   return `<section class="side ${sd.fresh && !big ? 'fresh' : ''} ${champ ? 'champ' : ''}">
-    <div class="tile ${big ? 'big' : ''}" data-tile="${i}" role="button" tabindex="0" aria-label="${NAMES[i]} set, photo ${sd.idx + 1} of ${sd.photos.length}. Tap the sides to flip photos">
+    <div class="tile ${big ? 'big' : ''}" data-tile="${i}" role="button" tabindex="0" aria-label="${i === 0 ? 'Champ' : 'Challenger'}. Tap to see full screen">
       ${ph ? `<img class="bg" src="${esc(url(ph.path))}" alt="" aria-hidden="true"><img class="main" src="${esc(url(ph.path))}" alt="">` : ''}
       <div class="shade top"></div><div class="shade"></div>
       <div class="bars" aria-hidden="true">${bars}</div>
