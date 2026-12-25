@@ -357,8 +357,8 @@ nav.tabs button{color:#6B6B75}nav.tabs button[aria-current=page]{color:#fff}
 .duo.pair{flex-direction:row;gap:6px}
 .duo.pair .side{flex:1;min-width:0}
 .duo.pair .tile{height:max(300px,calc(100dvh - 214px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));border-radius:18px}
-.duo.pair .tile img.main{object-fit:cover;object-position:50% 35%}
-.duo.pair .tile img.bg{display:none}
+.duo.pair .tile img.main{object-fit:contain;object-position:50% 50%}
+.duo.pair .tile img.bg{display:block}
 .duo.pair .more,.duo.pair .acts{display:none}
 .duo.pair .bars{display:flex;top:6px;left:8px;right:8px}
 .duo.pair .role{top:14px}
@@ -464,6 +464,9 @@ body.on-vote #toast{bottom:calc(env(safe-area-inset-bottom) + 158px)!important;t
     <div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:15px">I'm a…</b>
       <div class="seg three" id="ob-g"><button type="button" data-g="w" aria-pressed="false">Woman</button><button type="button" data-g="m" aria-pressed="false">Man</button><button type="button" data-g="" aria-pressed="false">Skip</button></div>
       <span class="muted" style="font-size:12px">So your photos go up against people like you. Matchups are women vs women and men vs men.</span></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:15px">Show me…</b>
+      <div class="seg" id="ob-s"><button type="button" data-s="w" aria-pressed="false">Women</button><button type="button" data-s="m" aria-pressed="false">Men</button></div>
+      <span class="muted" style="font-size:12px">Who you want to rate. You can switch anytime.</span></div>
     <label class="check"><input id="adult" type="checkbox" required><span>I'm 18 or older.</span></label>
     <label class="check"><input id="mine" type="checkbox" required><span>I'll only post photos of myself, never of anyone else.</span></label>
     <button class="btn" type="submit">Let's go</button>
@@ -491,7 +494,7 @@ body.on-vote #toast{bottom:calc(env(safe-area-inset-bottom) + 158px)!important;t
   </header>
   <div class="chips" id="top-cats"></div>
   <div class="seg" id="top-mode"><button type="button" data-mode="sets" aria-pressed="true">Top sets</button><button type="button" data-mode="photos" aria-pressed="false">Top photos</button><button type="button" data-mode="fire" aria-pressed="false">Most 🔥</button></div>
-  <div class="seg three" id="top-g"><button type="button" data-tg="">Everyone</button><button type="button" data-tg="w">Women</button><button type="button" data-tg="m">Men</button></div>
+  <div class="seg" id="top-g"><button type="button" data-tg="w">Women</button><button type="button" data-tg="m">Men</button></div>
   <div id="top-body"></div>
   <button class="btn ghost" data-invite>Invite friends to Swaipr</button>
 </section>
@@ -523,7 +526,7 @@ body.on-vote #toast{bottom:calc(env(safe-area-inset-bottom) + 158px)!important;t
   <b style="font-size:15px">I'm a…</b>
   <div class="seg three" id="ms-g"><button type="button" data-g="w">Woman</button><button type="button" data-g="m">Man</button><button type="button" data-g="">Skip</button></div>
   <b style="font-size:15px">Show me…</b>
-  <div class="seg three" id="ms-s"><button type="button" data-s="w">Women</button><button type="button" data-s="m">Men</button><button type="button" data-s="all">Everyone</button></div>
+  <div class="seg" id="ms-s"><button type="button" data-s="w">Women</button><button type="button" data-s="m">Men</button></div>
   <p class="muted" style="font-size:12px;margin:0">Matchups are always women vs women or men vs men. Change this anytime from the vote screen.</p>
   <button class="btn" id="b-me-save">Save</button>
 </div></div>
@@ -667,9 +670,9 @@ async function route(session) {
   loadGroupName();
   goVote();
   let asked = false; try { asked = !!localStorage.getItem('swaipr-asked-g-' + me); } catch {}
-  if (data.gender == null && !asked) openMe();
+  if ((data.gender == null && !asked) || !pickedShow()) openMe();
 }
-let prof = null, obG = null, grpName = null;
+let prof = null, obG = null, obS = null, grpName = null;
 async function applyJoin() {
   let code = null; try { code = localStorage.getItem('swaipr-join'); } catch {}
   if (!code) return false;
@@ -686,17 +689,19 @@ async function loadGroupName() {
   if (!prof || !prof.grp || prof.grp === 'main') { grpName = null; return; }
   try { const { data } = await sb.from('groups').select('name').eq('code', prof.grp).maybeSingle(); if (data) grpName = data.name; } catch {}
 }
-const SHOW_LABEL = { all: 'Everyone', w: 'Women', m: 'Men' };
+const SHOW_LABEL = { w: 'Women', m: 'Men' };
+const pickedShow = () => !!(prof && SHOW_LABEL[prof.show_me]);
 function segSet(box, attr, val) { box.querySelectorAll(`[${attr}]`).forEach(el => el.setAttribute('aria-pressed', el.getAttribute(attr) === val)); }
-let meG = '', meS = 'all';
+let meG = '', meS = '';
 function openMe() {
-  meG = prof && prof.gender || ''; meS = prof && prof.show_me || 'all';
+  meG = prof && prof.gender || ''; meS = pickedShow() ? prof.show_me : '';
   segSet($('#ms-g'), 'data-g', meG); segSet($('#ms-s'), 'data-s', meS);
   $('#me-sheet').hidden = false;
 }
 $('#ms-g').querySelectorAll('[data-g]').forEach(el => el.onclick = () => { meG = el.dataset.g; segSet($('#ms-g'), 'data-g', meG); });
 $('#ms-s').querySelectorAll('[data-s]').forEach(el => el.onclick = () => { meS = el.dataset.s; segSet($('#ms-s'), 'data-s', meS); });
 $('#b-me-save').onclick = async () => {
+  if (!SHOW_LABEL[meS]) return toast('Pick who you want to rate: Women or Men.');
   const { error } = await sb.rpc('set_me', { p_gender: meG || null, p_show: meS });
   if (error) return toast(errMsg(error));
   try { localStorage.setItem('swaipr-asked-g-' + me, '1'); } catch {}
@@ -707,6 +712,7 @@ $('#b-me-save').onclick = async () => {
   if (changed && view === 'vote') { saveChamp(null); M = null; goVote(); }
 };
 $('#ob-g').querySelectorAll('[data-g]').forEach(el => el.onclick = () => { obG = el.dataset.g; segSet($('#ob-g'), 'data-g', obG); });
+$('#ob-s').querySelectorAll('[data-s]').forEach(el => el.onclick = () => { obS = el.dataset.s; segSet($('#ob-s'), 'data-s', obS); });
 $('#b-start').addEventListener('click', () => { try { localStorage.setItem('swaipr-welcome1', '1'); } catch {} });
 $('#b-start').addEventListener('click', async e => {
   e.target.disabled = true;
@@ -719,12 +725,13 @@ $('#f-onboard').addEventListener('submit', async e => {
   const name = $('#dname').value.trim();
   if (!name || !$('#adult').checked || !$('#mine').checked) return toast('Fill in your name and tick both boxes.');
   if (obG === null) return toast('Pick Woman, Man or Skip.');
+  if (!SHOW_LABEL[obS]) return toast('Pick who you want to rate: Women or Men.');
   const { error } = await sb.from('profiles').upsert({ id: me, display_name: name, is_adult: true });
   if (error) return toast(errMsg(error));
-  const r2 = await sb.rpc('set_me', { p_gender: obG || null, p_show: 'all' });
+  const r2 = await sb.rpc('set_me', { p_gender: obG || null, p_show: obS });
   if (r2.error) return toast(errMsg(r2.error));
   try { localStorage.setItem('swaipr-asked-g-' + me, '1'); } catch {}
-  prof = { gender: obG || null, show_me: 'all', is_adult: true, grp: 'main' };
+  prof = { gender: obG || null, show_me: obS, is_adult: true, grp: 'main' };
   await applyJoin();
   goVote();
 });
@@ -854,7 +861,7 @@ async function renderEmpty() {
   const hasSet = data && data.length;
   $('#vote-body').innerHTML = `<div class="view center" style="gap:12px">
     <h1 style="font-size:28px">No new #${esc(curTag)} matchups right now</h1>
-    ${prof && prof.show_me !== 'all' ? `<p class="muted" style="margin:0">Showing ${SHOW_LABEL[prof.show_me].toLowerCase()} only.</p>${showChip()}` : ''}
+    ${pickedShow() ? `<p class="muted" style="margin:0">Showing ${SHOW_LABEL[prof.show_me].toLowerCase()}.</p>${showChip()}` : ''}
     <p class="muted">${hasSet ? 'Try another category, or invite more friends so new sets come in.' : 'Post your photos so you\u2019re in the game, and invite friends to vote.'}</p>
     <div class="cats" style="justify-content:center;margin:0">${catChips('data-vcat', curTag)}</div>
     ${hasSet ? '' : '<button class="btn" id="b-empty-post">Post your set</button>'}
@@ -942,7 +949,7 @@ function welcomeSeen() { try { return !!localStorage.getItem('swaipr-welcome1');
 document.addEventListener('click', e => { if (e.target.id === 'b-welcome') { try { localStorage.setItem('swaipr-welcome1', '1'); } catch {} if (M) renderVote(); } });
 function coachSeen() { try { return !!localStorage.getItem('swaipr-coach'); } catch { return true; } }
 document.addEventListener('click', e => { if (e.target.id === 'b-coach') { try { localStorage.setItem('swaipr-coach', '1'); } catch {} const c = document.querySelector('.coach'); if (c) c.remove(); } });
-function showChip() { return `<button class="showchip" data-showme aria-label="Change who you rate">${SHOW_LABEL[(prof && prof.show_me) || 'all']} \u25BE</button>`; }
+function showChip() { return `<button class="showchip" data-showme aria-label="Change who you rate">${SHOW_LABEL[prof && prof.show_me] || 'Choose'} \u25BE</button>`; }
 document.addEventListener('click', e => { if (e.target.closest('[data-showme]')) openMe(); });
 // Load every photo of the sets on screen in the background, so flipping and opening are instant.
 const preloaded = new Set();
@@ -1333,6 +1340,7 @@ let topTag = null, topMode = 'sets', topG = '';
 async function goTop() {
   show('top');
   if (!topTag) topTag = curTag;
+  if (!SHOW_LABEL[topG]) topG = pickedShow() ? prof.show_me : 'w';
   $('#top-title').textContent = 'Top #' + topTag;
   $('#top-sub').textContent = topMode === 'sets' ? 'Sets ranked by current win streak' : topMode === 'fire' ? 'Photos that got the most 🔥 Fire' : 'Single photos ranked by like rate';
   $('#top-cats').innerHTML = catChips('data-tcat', topTag);
@@ -1361,7 +1369,7 @@ async function goTop() {
         <img src="${esc(url(r.path))}" alt="" loading="lazy">
         <div class="who"><b>${esc(r.name)}${badges(r)}</b><span>${r.likes} like${r.likes === 1 ? '' : 's'} from ${r.views} views</span></div>
         <span class="st" aria-label="${r.fires} Fire">🔥 ${r.fires}</span>
-      </div>`).join('') + '<p class="muted" style="font-size:12px;margin:8px 0 0">Everyone gets 1 🔥 a day in each category. These photos got the most.</p>';
+      </div>`).join('') + '<p class="muted" style="font-size:12px;margin:8px 0 0">You get 1 🔥 a day in each category. These photos got the most.</p>';
   } else {
     const { data, error } = await sb.rpc('top_photos', { p_tag: topTag, p_gender: topG || null });
     if (error) { body.innerHTML = `<p class="muted">${esc(errMsg(error))}</p>`; return; }
